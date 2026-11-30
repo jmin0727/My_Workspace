@@ -1,0 +1,7 @@
+# 실행하면 만들어지는 파일 (git 에 올리지 않음)
+salesflow.db
+salesflow.db-wal
+salesflow.db-shm
+model/
+__pycache__/
+*.pyc

@@ -1,0 +1,3 @@
+[ { "empno": 7900, "ename": "JAMES", "sal": 950, "deptno": 30 }, 
+{ "empno": 7902, "ename": "FORD", "sal": 3000, "deptno": 20 }, 
+{ "empno": 7934, "ename": "MILLER", "sal": 1300, "deptno": 10 } ]

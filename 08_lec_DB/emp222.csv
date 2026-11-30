@@ -1,0 +1,4 @@
+empno,ename,sal,deptno 
+7369,ALLEN,1600,30 
+7499,WARD,1250,30 
+7566,JONES,2975,20

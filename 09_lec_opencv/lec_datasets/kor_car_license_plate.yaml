@@ -1,0 +1,8 @@
+path: C:/IT/python_workspace/09_lec_opencv/lec_datasets/kor_car_license_plate        
+train: images/train 
+val: images/val
+test: images/test  
+
+
+nc: 1
+names: ['plate']

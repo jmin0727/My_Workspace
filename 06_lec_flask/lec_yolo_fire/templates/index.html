@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background-color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+
+    .kakao-login-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 300px;
+      height: 48px;
+      background-color: #FEE500;
+      color: rgba(0, 0, 0, 0.85);
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.15s ease;
+    }
+
+    .kakao-login-btn:hover {
+      background-color: #F5DC00;
+    }
+
+    .kakao-login-btn:active {
+      background-color: #EBD300;
+    }
+
+    .kakao-icon {
+      width: 18px;
+      height: 18px;
+      fill: #000000;
+    }
+  </style>
+</head>
+<body>
+
+  <button type="button" class="kakao-login-btn" id="btnSendKakao">
+    <svg class="kakao-icon" viewBox="0 0 24 24" xmlns="http://w3.org">
+      <path d="M12 3C6.48 3 2 6.58 2 11c0 2.84 1.86 5.33 4.65 6.75-.15.54-.56 2.02-.64 2.34-.1.4.15.39.31.28.13-.08 2.06-1.4 2.89-1.97.9.14 1.83.21 2.79.21 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/>
+    </svg>
+    <span>카카오로 로그인</span>
+  </button>
+
+  <div id="result"></div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+    $(document).ready(function() {
+        // 카카오 문자 발송 버튼 클릭
+        $("#btnSendKakao").click(function() {
+            $("#result").text("카카오 로그인 페이지로 이동합니다.");
+
+            $.ajax({
+                url: "/send_kakao",
+                type: "POST",
+                success: function(response) {
+                    if (response.result === "success") {
+                        // 카카오 로그인 페이지로 이동
+                        window.location.href = response.auth_url;
+                    } else {
+                        $("#result").text(response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.log(xhr.responseText);
+                    $("#result").html("카카오 메시지 전송 실패!");
+                }
+            });
+        });
+    });
+</script>
+
+</body>
+</html>

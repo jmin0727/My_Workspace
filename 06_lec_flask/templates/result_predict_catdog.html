@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+{% if error %}
+{{MYERROR}}
+{% else %}
+    예측결과 정확도 {{MYPRED}}% {{MYLABEL}}<hr>
+    <img src="{{MYIMG}}" width=300>
+{% endif %}
+</body>
+</html>

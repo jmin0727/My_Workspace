@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanic Survival Result</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 45px 20px;
+            min-height: 100vh;
+            font-family: Arial, "Malgun Gothic", sans-serif;
+            color: #263449;
+            background: #f4f7fb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+        }
+
+        /* 상단 제목 */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 6px;
+            background: #e4efff;
+            color: #3275d8;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+        }
+
+        h1 {
+            margin: 17px 0 10px;
+            font-size: 32px;
+            color: #20334d;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: #7b899d;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        /* 결과 카드: 위아래 여백 확대 */
+        .result-card {
+            padding: 55px 32px;
+            background: #ffffff;
+            border: 1px solid #e6ebf2;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(47, 74, 112, 0.05);
+            text-align: center;
+        }
+
+        /* 체크 아이콘: 크기 축소 */
+        .result-icon {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            background: #eaf2ff;
+            color: #4388ed;
+            font-size: 25px;
+        }
+
+        .result-label {
+            color: #7b899d;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+        }
+
+        /* 생존률 */
+        .result-value {
+            margin: 10px 0;
+            color: #4388ed;
+            font-size: 60px;
+            font-weight: bold;
+            letter-spacing: -2px;
+        }
+
+        /* 결과 문구 */
+        .result-description {
+            margin: 10px 0 25px;
+            color: #35465d;
+            font-size: 17px;
+            font-weight: bold;
+            line-height: 1.8;
+        }
+
+        /* 다시 예측하기 버튼 */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            border-radius: 9px;
+            background: #4388ed;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: #286fd4;
+            box-shadow: 0 5px 14px #4388ed35;
+            transform: translateY(-1px);
+        }
+
+        .footer {
+            margin-top: 22px;
+            text-align: center;
+            color: #a1adbd;
+            font-size: 11px;
+            letter-spacing: 1px;
+        }
+
+        /* 모바일 화면 */
+        @media (max-width: 520px) {
+            body {
+                padding: 25px 12px;
+            }
+
+            .result-card {
+                padding: 45px 20px;
+            }
+
+            h1 {
+                font-size: 27px;
+            }
+
+            .result-value {
+                font-size: 60px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header class="header">
+        <span class="badge">MACHINE LEARNING PROJECT</span>
+
+        <h1>Prediction Result</h1>
+
+        <div class="subtitle">
+            타이타닉 생존 가능성 예측 결과
+            <br>
+            Your survival prediction result
+        </div>
+    </header>
+
+    <main class="result-card">
+
+        <div class="result-icon">✓</div>
+
+        <div class="result-description">
+            당신과 가족들은 {{MYPRED}}하셨습니다.
+        </div>
+
+        <a href="/titanic" class="btn">
+            다시 예측하기 &nbsp; →
+        </a>
+
+    </main>
+
+    <div class="footer">
+        TITANIC DATA ANALYSIS · SURVIVAL PREDICTION
+    </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<h2>개&고양이 분류 예측 - DL CNN HuggingFace</h2><hr>
+
+업로드 할 사진을 선택하세요<br>
+
+<form action="/predict_catdog" method="POST" enctype="multipart/form-data">
+    <input type="file" name="myfile" accept="image/*" required>
+    <input type="submit" value="개고양이 분류 예측">
+
+</form>
+
+</body>
+</html>

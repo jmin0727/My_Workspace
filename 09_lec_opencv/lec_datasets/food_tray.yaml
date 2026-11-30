@@ -1,0 +1,10 @@
+path: C:\IT\python_workspace\09_lec_opencv\lec_datasets\food_tray
+train: images/train
+val: images/val
+names:
+  0: rice
+  1: soup
+  2: kimchi
+  3: egg_roll
+  4: spinach
+  5: bulgogi

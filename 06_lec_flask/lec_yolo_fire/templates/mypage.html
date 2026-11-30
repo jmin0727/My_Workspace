@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>카메라 보기</title>
+  <style>
+    :root {
+      --night-top: #040a22;
+      --night-mid: #0a1c4d;
+      --night-low: #13224a;
+      --ridge: #0a1534;
+      --amber: #ffc43d;
+      --amber-soft: rgba(255, 196, 61, .35);
+      --ink: #eef2ff;
+      --ink-dim: #a9b6dc;
+      --glass: rgba(8, 17, 46, .58);
+      --line: rgba(190, 210, 255, .16);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+      background: linear-gradient(180deg, var(--night-top) 0%, var(--night-mid) 55%, var(--night-low) 100%) fixed;
+      overflow-x: hidden;
+    }
+
+    /* ---------- 배경 레이어 ---------- */
+    .scene, #sky { position: fixed; inset: 0; pointer-events: none; }
+    .ridge {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 34vh;
+      background: var(--ridge);
+      clip-path: polygon(0 62%, 9% 42%, 18% 50%, 30% 30%, 44% 52%, 58% 40%, 72% 58%, 86% 44%, 100% 56%, 100% 100%, 0 100%);
+    }
+    .meadow {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 22vh;
+      background:
+        radial-gradient(60% 90% at 38% 100%, rgba(255, 150, 40, .30), transparent 70%),
+        linear-gradient(180deg, transparent, #04081a 85%);
+    }
+
+    /* ---------- 레이아웃 ---------- */
+    .page {
+      position: relative;
+      min-height: 100%;
+      display: flex; flex-direction: column; align-items: center;
+      padding: max(32px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+    }
+    .shell { width: 100%; max-width: 960px; }
+
+    .welcome { margin: 4px 0 28px; }
+    .welcome h1 {
+      margin: 0; font-size: clamp(22px, 3.2vw, 30px); font-weight: 600; letter-spacing: -.01em;
+      text-shadow: 0 0 24px rgba(255, 196, 61, .25);
+    }
+    .welcome p { margin: 8px 0 0; color: var(--ink-dim); font-size: 15px; }
+
+    /* ---------- 탭 ---------- */
+    .tabs { display: flex; gap: 8px; padding: 0 6px; }
+    .tab {
+      appearance: none; cursor: pointer;
+      min-width: 120px; padding: 12px 22px;
+      font: inherit; font-size: 15px; font-weight: 500; color: var(--ink-dim);
+      background: rgba(8, 17, 46, .45);
+      border: 1px solid var(--line); border-bottom: none;
+      border-radius: 14px 14px 0 0;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      transition: color .2s, background .2s, box-shadow .2s;
+    }
+    .tab:hover { color: var(--ink); }
+    .tab[aria-selected="true"] {
+      color: #1b1300; font-weight: 700;
+      background: var(--amber);
+      border-color: var(--amber);
+      box-shadow: 0 -6px 28px var(--amber-soft);
+    }
+    .tab:focus-visible, video:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+    /* ---------- 플레이 패널 (항아리처럼 앰버로 빛남) ---------- */
+    .panel {
+      position: relative;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 0 18px 18px 18px;
+      padding: 14px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 0 0 1px rgba(255, 196, 61, .10), 0 18px 60px rgba(0, 0, 0, .5), 0 0 80px rgba(255, 170, 40, .12);
+    }
+    .stage { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #02050f; }
+    video { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .notice {
+      position: absolute; inset: 0; display: none;
+      flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      padding: 24px; text-align: center; background: #02050f;
+    }
+    .notice.show { display: flex; }
+    .notice strong { font-size: 16px; }
+    .notice span { color: var(--ink-dim); font-size: 14px; word-break: break-all; }
+
+    /* ---------- 문자발송 폼 ---------- */
+    .stage[hidden], .msgpane[hidden] { display: none; }
+    .msgpane {
+      aspect-ratio: 16 / 9; min-height: 300px;
+      display: flex; flex-direction: column; gap: 12px;
+      padding: clamp(16px, 3vw, 30px);
+      border-radius: 12px; background: rgba(2, 5, 15, .55);
+    }
+    .msgpane label { font-size: 15px; font-weight: 600; }
+    .msgpane textarea {
+      flex: 1; min-height: 110px; resize: none; padding: 14px 16px;
+      font: inherit; font-size: 15px; line-height: 1.55; color: var(--ink);
+      background: rgba(8, 17, 46, .7); border: 1px solid var(--line); border-radius: 10px;
+    }
+    .msgpane textarea::placeholder { color: #7886b0; }
+    .msgpane textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+    .msgrow { display: flex; align-items: center; gap: 14px; }
+    .status { margin-right: auto; font-size: 14px; }
+    .status.ok { color: #8fe3a8; }
+    .status.err { color: #ff9a9a; }
+    .count { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
+    .send {
+      appearance: none; cursor: pointer; padding: 11px 26px;
+      font: inherit; font-size: 15px; font-weight: 700; color: #1b1300;
+      background: var(--amber); border: none; border-radius: 10px;
+      box-shadow: 0 0 22px var(--amber-soft);
+    }
+    .send:hover { filter: brightness(1.08); }
+    .send:disabled { opacity: .5; cursor: default; box-shadow: none; }
+    .send:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+    @media (max-width: 600px) {
+      .tab { flex: 1; min-width: 0; padding: 12px 10px; }
+      .panel { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <div class="ridge"></div>
+    <div class="meadow"></div>
+  </div>
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <main class="page">
+    <div class="shell">
+      <header class="welcome">
+        <h1>{% if nickname %}{{ nickname }}님, {% endif %}환영합니다</h1>
+        <p>카메라를 선택하면 녹화된 영상을 볼 수 있어요.
+        <br>{{ session.get('MY_KAKAO_TOKEN') }}
+        </p>
+      </header>
+
+      <!-- 영상 파일은 static/videos/ 폴더에 넣으세요 -->
+      <div class="tabs" role="tablist" aria-label="카메라 선택">
+        <button class="tab" role="tab" id="tab-1" aria-selected="true" aria-controls="stage" tabindex="0"
+                data-src="{{ url_for('MY_GET_VIDEO_FRAME', filename='forest.mp4') }}" data-file="forest.mp4">카메라1</button>
+        <button class="tab" role="tab" id="tab-2" aria-selected="false" aria-controls="stage" tabindex="-1"
+                data-src="{{ url_for('MY_GET_VIDEO_FRAME', filename='trash.mp4') }}" data-file="trash.mp4">카메라2</button>
+        <button class="tab" role="tab" id="tab-3" aria-selected="false" aria-controls="msgpane" tabindex="-1"
+                data-panel="message">문자발송</button>
+      </div>
+
+      <section class="panel">
+        <div class="stage" id="stage" role="tabpanel">
+<!--          <video id="player" controls playsinline preload="metadata"></video>-->
+          <img id="player" src="{{url_for('MY_GET_VIDEO_FRAME', filename='forest.mp4')}}">
+          <div class="notice" id="notice" role="alert">
+            <strong>영상을 불러오지 못했습니다</strong>
+            <span id="notice-file"></span>
+            <span>static/videos 폴더에 파일이 있는지 확인해 주세요.</span>
+          </div>
+        </div>
+
+
+        <form class="msgpane" id="msgpane" role="tabpanel" aria-labelledby="tab-3" hidden>
+          <label for="msg">보낼 내용</label>
+          <textarea id="msg" name="msg" maxlength="200" placeholder="메시지를 입력하세요. (Ctrl+Enter로 발송)"></textarea>
+          <div class="msgrow">
+            <span class="status" id="status" role="status"></span>
+            <span class="count" id="count">0 / 200</span>
+            <button class="send" id="sendBtn" type="submit">발송</button>
+          </div>
+        </form>
+
+
+
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /* ---------- 탭 / 영상 ---------- */
+    const tabs = [...document.querySelectorAll(".tab")];
+    const player = document.getElementById("player");
+    const notice = document.getElementById("notice");
+    const noticeFile = document.getElementById("notice-file");
+    const stage = document.getElementById("stage");
+    const msgpane = document.getElementById("msgpane");
+
+    function selectTab(tab, focus) {
+      tabs.forEach(t => {
+        const on = t === tab;
+        t.setAttribute("aria-selected", on);
+        t.tabIndex = on ? 0 : -1;
+      });
+      const isMsg = tab.dataset.panel === "message";
+      stage.hidden = isMsg;
+      msgpane.hidden = !isMsg;
+      if (isMsg) {
+        //player.pause();
+        player.src = ""
+      } else {
+        notice.classList.remove("show");
+        noticeFile.textContent = tab.dataset.file;
+        player.src = tab.dataset.src;
+        //player.load();
+      }
+      if (focus) tab.focus();
+    }
+    tabs.forEach(t => t.addEventListener("click", () => selectTab(t)));
+    document.querySelector(".tabs").addEventListener("keydown", e => {
+      const i = tabs.findIndex(t => t.getAttribute("aria-selected") === "true");
+      if (e.key === "ArrowRight") selectTab(tabs[(i + 1) % tabs.length], true);
+      if (e.key === "ArrowLeft")  selectTab(tabs[(i - 1 + tabs.length) % tabs.length], true);
+    });
+    player.addEventListener("error", () => notice.classList.add("show"));
+    selectTab(tabs[0]);
+
+  </script>
+
+
+<!-- ---------------------------------- 카카오 문자 발송 --------------------------->
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+    $(document).ready(function() {
+        // 카카오 문자 발송 버튼 클릭
+        $("#sendBtn").click(function() {
+            $.ajax({
+                url: "/send_msg",
+                type: "POST",
+                data: {msg: $("#msg").val() } ,
+                success: function(response) {
+                    alert("문자 발송 성공")
+                },
+                error: function(xhr, status, error) {
+                    alert("문자 발송 실패")
+                }
+            });
+        });
+    });
+</script>
+
+
+
+</body>
+</html>

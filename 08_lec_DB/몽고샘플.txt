@@ -1,0 +1,85 @@
+import pymongo
+from pymongo import MongoClient
+
+# 1. 윈도우 로컬 MongoDB 서버에 연결 (기본 포트 27017)
+# (앞서 Windows 서비스로 띄워두셨다면 바로 연결됩니다)
+client = MongoClient("mongodb://localhost:27017/")
+
+# 2. 데이터베이스 및 컬렉션(테이블 역할) 선택
+# (없으면 데이터를 넣는 순간 자동으로 생성됩니다)
+db = client["company_db"]
+collection = db["employees"]
+
+
+# ==========================================
+# C (Create) : 데이터 추가
+# ==========================================
+print("--- [1. Create 단계] ---")
+
+# 단건 추가 (insert_one)
+emp_john = {"empno": 7788, "ename": "SMITH", "sal": 3000, "deptno": 20}
+result_one = collection.insert_one(emp_john)
+print(f"직원 1명 등록 완료! 고유 ID: {result_one.inserted_id}")
+
+# 다건 추가 (insert_many) - 판다스 records와 같은 list[dict] 형태
+emp_list = [
+    {"empno": 7902, "ename": "FORD", "sal": 3500, "deptno": 20},
+    {"empno": 7698, "ename": "BLAKE", "sal": 2800, "deptno": 30},
+    {"empno": 7839, "ename": "KING", "sal": 5000, "deptno": 10}
+]
+result_many = collection.insert_many(emp_list)
+print(f"직원들 일괄 등록 완료! 추가된 개수: {len(result_many.inserted_ids)}\n")
+
+
+# ==========================================
+# R (Read) : 데이터 조회
+# ==========================================
+print("--- [2. Read 단계] ---")
+
+# 조건 없이 전체 직원 조회 (find)
+print("▶ 전체 직원 목록:")
+for emp in collection.find():
+    print(emp)  # MongoDB는 내부적으로 고유값인 '_id'가 자동으로 붙어 출력됩니다.
+
+# 특정 조건으로 검색 (예: deptno가 20인 직원만)
+print("\n▶ 부서번호(deptno)가 20인 직원만 검색:")
+query = {"deptno": 20}
+for emp in collection.find(query):
+    print(f"이름: {emp['ename']}, 급여: {emp['sal']}")
+
+
+# ==========================================
+# U (Update) : 데이터 수정
+# ==========================================
+print("\n--- [3. Update 단계] ---")
+
+# SMITH 사원의 연봉(sal)을 3200으로 수정 ($set 연산자 필수)
+filter_condition = {"ename": "SMITH"}
+new_values = {"$set": {"sal": 3200}}
+
+collection.update_one(filter_condition, new_values)
+print("SMITH 사원의 급여를 3200으로 수정했습니다.")
+
+# 확인 조회 (find_one)
+updated_emp = collection.find_one({"ename": "SMITH"})
+print(f"수정 후 결과 확인: {updated_emp}\n")
+
+
+# ==========================================
+# D (Delete) : 데이터 삭제
+# ==========================================
+print("--- [4. Delete 단계] ---")
+
+# 사원번호가 7839(KING)인 직원 삭제
+delete_query = {"empno": 7839}
+delete_result = collection.delete_one(delete_query)
+
+print(f"사원 삭제 완료! 삭제된 문서 개수: {delete_result.deleted_count}")
+
+# 최종 남은 데이터 확인
+print("\n▶ 최종 남은 전체 직원 목록:")
+for emp in collection.find():
+    print(emp)
+
+# 3. 모든 작업 완료 후 연결 종료
+client.close()

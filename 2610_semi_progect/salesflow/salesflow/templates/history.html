@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}변경 이력 | SalesFlow{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <h1>변경 이력</h1>
+    <p class="subheading">영업 건을 신규 등록하거나 수정할 때마다 항목별로 변경 전/후 값이 기록됩니다.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="filter-box">
+    <label class="field span-6">검색어
+      <input type="text" id="q" placeholder="영업 ID, 고객사, 담당자, 상품">
+    </label>
+    <label class="field span-3">구분
+      <select id="changeType">
+        <option value="">전체</option>
+        <option value="CREATE">신규 등록</option>
+        <option value="UPDATE">수정</option>
+      </select>
+    </label>
+    <label class="field span-3">변경된 항목
+      <select id="fieldFilter"></select>
+    </label>
+
+    <label class="field span-3">변경 시작일 <input type="date" id="dateFrom"></label>
+    <label class="field span-3">변경 종료일 <input type="date" id="dateTo"></label>
+    <div class="field span-3">빠른 선택
+      <div class="chips">
+        <button type="button" class="chip" id="chipToday">오늘</button>
+        <button type="button" class="chip" id="chipAll">전체</button>
+      </div>
+    </div>
+    <div class="field span-3">
+      <div class="filter-actions">
+        <button type="button" class="btn" id="btnSearch">검색</button>
+        <button type="button" class="btn secondary" id="btnReset">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="muted list-info" id="listInfo"></p>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>변경 시각</th><th>영업 건</th><th>구분</th><th>항목</th><th>변경 전</th><th>변경 후</th></tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <button type="button" class="btn secondary" id="btnPrev">이전</button>
+    <span id="pageInfo"></span>
+    <button type="button" class="btn secondary" id="btnNext">다음</button>
+  </div>
+</section>
+{% endblock %}
+
+{% block script %}
+<script>
+$(document).ready(function () {
+
+  const state = { q: "", change_type: "", field: "", date_from: "", date_to: "", page: 1 };
+
+  // '변경된 항목' 선택 상자 채우기 (FIELD_LABELS 는 common.js 에 있습니다)
+  $("#fieldFilter").append($("<option></option>").val("").text("전체"));
+  $.each(FIELD_LABELS, function (key, label) {
+    $("#fieldFilter").append($("<option></option>").val(key).text(label));
+  });
+
+  // 요청 번호: 조건을 빠르게 바꾸면 응답이 보낸 순서와 다르게 도착할 수 있어서,
+  // 가장 마지막에 보낸 요청의 응답만 화면에 그립니다. (PROBLEM_LOG D-23)
+  let requestNo = 0;
+
+  function loadHistory() {
+    const myNo = ++requestNo;
+    $.ajax({
+      url: "/api/history/search", method: "GET", dataType: "json", cache: false, data: state,
+      success: function (res) {
+        if (myNo !== requestNo) return;      // 더 늦게 보낸 요청이 있으면 이 (오래된) 응답은 버림
+        state.page = res.page;
+        $("#historyBody").html(res.rows.map(historyRow).join("") ||
+          '<tr><td colspan="6" class="muted">조건에 맞는 변경 이력이 없습니다.</td></tr>');
+        $("#listInfo").removeClass("error").text("검색 결과 " + fmt(res.total) + "건");
+        $("#pageInfo").text(res.page + " / " + res.pages + " 페이지");
+        $("#btnPrev").prop("disabled", res.page <= 1);
+        $("#btnNext").prop("disabled", res.page >= res.pages);
+      },
+      error: function (xhr) { if (myNo === requestNo) $("#listInfo").addClass("error").text(errorText(xhr)); }
+    });
+  }
+
+  function search() {
+    state.q = $("#q").val().trim();
+    state.change_type = $("#changeType").val();
+    state.field = $("#fieldFilter").val();
+    state.date_from = $("#dateFrom").val();
+    state.date_to = $("#dateTo").val();
+    state.page = 1;
+    loadHistory();
+  }
+
+  function todayLocal() {
+    // 이력의 '변경 시각'은 이 컴퓨터(서버)의 실제 시각이라, 브라우저의 오늘 날짜를 씁니다.
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  $("#btnSearch").on("click", search);
+  $("#q").on("keydown", function (e) { if (e.key === "Enter") search(); });
+  $("#changeType, #fieldFilter, #dateFrom, #dateTo").on("change", search);
+  $("#chipToday").on("click", function () { $("#dateFrom").val(todayLocal()); $("#dateTo").val(todayLocal()); search(); });
+  $("#chipAll").on("click", function () { $("#dateFrom").val(""); $("#dateTo").val(""); search(); });
+  $("#btnReset").on("click", function () {
+    $("#q").val(""); $("#changeType").val(""); $("#fieldFilter").val("");
+    $("#dateFrom").val(""); $("#dateTo").val("");
+    search();
+  });
+  $("#btnPrev").on("click", function () { state.page -= 1; loadHistory(); });
+  $("#btnNext").on("click", function () { state.page += 1; loadHistory(); });
+
+  loadHistory();
+});
+</script>
+{% endblock %}

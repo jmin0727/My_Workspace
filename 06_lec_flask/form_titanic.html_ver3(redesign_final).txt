@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanic Survival Prediction</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 45px 20px;
+            font-family: Arial, "Malgun Gothic", sans-serif;
+            color: #263449;
+            background: #f4f7fb;
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        /* 상단 제목 */
+        .header {
+            margin-bottom: 28px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 6px;
+            background: #e4efff;
+            color: #3275d8;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+        }
+
+        h1 {
+            margin: 17px 0 10px;
+            font-size: 32px;
+            color: #20334d;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: #7b899d;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        /* 설문 카드 */
+        .form-card {
+            padding: 34px;
+            background: #ffffff;
+            border: 1px solid #e6ebf2;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(47, 74, 112, 0.05);
+        }
+
+        .section-title {
+            margin-bottom: 26px;
+            color: #3679df;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+        }
+
+        .field {
+            margin-bottom: 25px;
+        }
+
+        .field-label {
+            display: block;
+            margin-bottom: 11px;
+            color: #35465d;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        /* 라디오 버튼 */
+        .options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .options label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 15px;
+            background: #f7f9fc;
+            border: 1px solid #e2e8f1;
+            border-radius: 8px;
+            color: #5c6b80;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .options label:hover {
+            background: #edf4ff;
+            border-color: #8bb7f7;
+            color: #2868c8;
+        }
+
+        .options input[type="radio"] {
+            margin: 0;
+            accent-color: #4388ed;
+            cursor: pointer;
+        }
+
+        /* 입력창 */
+        .text-input {
+            width: 100%;
+            padding: 13px 15px;
+            background: #f8fafc;
+            border: 1px solid #e1e7f0;
+            border-radius: 8px;
+            outline: none;
+            color: #263449;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .text-input:focus {
+            background: #ffffff;
+            border-color: #70a5f4;
+            box-shadow: 0 0 0 3px #4388ed18;
+        }
+
+        .text-input::placeholder {
+            color: #a4afbf;
+        }
+
+        .divider {
+            height: 1px;
+            margin: 30px 0;
+            border: none;
+            background: #edf0f5;
+        }
+
+        /* 확인 버튼 */
+        #btn1 {
+            width: 100%;
+            margin-top: 8px;
+            padding: 15px;
+            border: none;
+            border-radius: 9px;
+            background: #4388ed;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        #btn1:hover {
+            background: #286fd4;
+            box-shadow: 0 5px 14px #4388ed35;
+            transform: translateY(-1px);
+        }
+
+        .footer {
+            margin-top: 22px;
+            text-align: center;
+            color: #a1adbd;
+            font-size: 11px;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 520px) {
+            body {
+                padding: 25px 12px;
+            }
+
+            .form-card {
+                padding: 23px 18px;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+
+            .options {
+                gap: 8px;
+            }
+
+            .options label {
+                padding: 10px 11px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header class="header">
+        <span class="badge">MACHINE LEARNING PROJECT</span>
+
+        <h1>Titanic Survival Prediction</h1>
+
+        <div class="subtitle">
+            탑승자 정보를 입력하고 생존 가능성을 확인해 보세요.
+            <br>
+            Passenger information &amp; survival analysis
+        </div>
+    </header>
+
+    <form class="form-card"
+          action="/form_Titanic"
+          method="post">
+
+        <div class="section-title">PASSENGER INFO</div>
+
+        <div class="field">
+            <span class="field-label">Name / Title</span>
+            <div class="options">
+                <label><input type="radio" name="name" value="0" required> Mr</label>
+                <label><input type="radio" name="name" value="1"> Miss</label>
+                <label><input type="radio" name="name" value="2"> Mrs</label>
+                <label><input type="radio" name="name" value="3"> Master</label>
+            </div>
+        </div>
+
+        <div class="field">
+            <span class="field-label">Sex</span>
+            <div class="options">
+                <label><input type="radio" name="gen" value="0" required> 남성</label>
+                <label><input type="radio" name="gen" value="1"> 여성</label>
+            </div>
+        </div>
+
+        <div class="field">
+            <span class="field-label">Passenger Class</span>
+            <div class="options">
+                <label><input type="radio" name="pclass" value="1" required> 1st Class</label>
+                <label><input type="radio" name="pclass" value="2"> 2nd Class</label>
+                <label><input type="radio" name="pclass" value="3"> 3rd Class</label>
+            </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section-title">PERSONAL DETAILS</div>
+
+        <div class="field">
+            <label class="field-label" for="userage">Age</label>
+            <input class="text-input" type="number"
+                   name="age" id="userage"
+                   placeholder="나이를 입력하세요"
+                   min="0" required>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="sibsp">Siblings / Spouses</label>
+            <input class="text-input" type="number"
+                   name="sibsp" id="sibsp"
+                   placeholder="동승한 형제자매 / 배우자 수"
+                   min="0" required>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="parch">Parents / Children</label>
+            <input class="text-input" type="number"
+                   name="parch" id="parch"
+                   placeholder="동승한 부모 / 자녀 수"
+                   min="0" required>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="fare">Passenger Fare</label>
+            <input class="text-input" type="number"
+                   name="fare" id="fare"
+                   placeholder="티켓 요금을 입력하세요"
+                   min="0" step="any" required>
+        </div>
+
+        <div class="field">
+            <span class="field-label">Port of Embarkation</span>
+            <div class="options">
+                <label><input type="radio" name="embarked" value="0" required> Southampton</label>
+                <label><input type="radio" name="embarked" value="1"> Cherbourg</label>
+                <label><input type="radio" name="embarked" value="2"> Queenstown</label>
+            </div>
+        </div>
+
+        <button type="submit" id="btn1">
+            확인하기 &nbsp; →
+        </button>
+
+    </form>
+
+    <div class="footer">
+        TITANIC DATA ANALYSIS · SURVIVAL PREDICTION
+    </div>
+
+</div>
+</body>
+</html>

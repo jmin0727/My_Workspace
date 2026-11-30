@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}영업 알림 | SalesFlow{% endblock %}
+
+{% block content %}
+<!-- 숫자 카드 -->
+<section class="kpi-grid">
+  <article class="kpi highlight"><span>안읽음</span><strong id="cntUnread">-</strong><small>상단 종 아이콘의 숫자와 같습니다</small></article>
+  <article class="kpi"><span><span class="tag tag-anomaly">계약 이상</span></span><strong id="cntAnomaly">-</strong><small>확인 안 한 건 · 금액이나 영업 기간이 평소와 많이 다른 수주</small></article>
+  <article class="kpi"><span><span class="tag tag-lost">계약 실패</span></span><strong id="cntLost">-</strong><small>확인 안 한 건 · 단계가 Lost(미수주)로 바뀐 건</small></article>
+  <article class="kpi"><span><span class="tag tag-stall">장기 미진행</span></span><strong id="cntStalled">-</strong><small id="stallInfo">-</small></article>
+</section>
+
+<!-- 알림 목록 -->
+<section class="panel">
+  <div class="alert-toolbar">
+    <div class="segmented" role="group" aria-label="알림 종류">
+      <button type="button" class="seg active" data-type="">전체</button>
+      <button type="button" class="seg" data-type="ANOMALY">계약 이상</button>
+      <button type="button" class="seg" data-type="LOST">계약 실패</button>
+    </div>
+    <div class="segmented" role="group" aria-label="확인 여부">
+      <button type="button" class="seg active" data-status="unread">안읽음</button>
+      <button type="button" class="seg" data-status="all">전체</button>
+    </div>
+    <button type="button" class="btn secondary small" id="btnReadAllPage">읽음</button>
+  </div>
+
+  <p class="muted list-info" id="listInfo"></p>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>알림 시각</th><th>종류</th><th>영업 건</th><th>내용</th><th class="num">계약 금액($)</th><th>확인</th></tr>
+      </thead>
+      <tbody id="alertBody"></tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <button type="button" class="btn secondary" id="btnPrev">이전</button>
+    <span id="pageInfo"></span>
+    <button type="button" class="btn secondary" id="btnNext">다음</button>
+  </div>
+</section>
+
+<!-- 장기 미진행 -->
+<section class="panel">
+  <h2>장기 미진행 <span class="muted" id="stalledTitle"></span></h2>
+  <p class="panel-sub">Engaging(진행) 단계인 채로 기준 날수를 넘긴 건, 가장 오래된 10건 · 기준일 <b id="stallToday">-</b> · 조회할 때마다 계산 (저장되는 알림이 아님)</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>영업 ID</th><th>고객사</th><th>상품</th><th>담당자</th><th>영업 시작일</th><th class="num">경과</th></tr></thead>
+      <tbody id="stalledBody"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block script %}
+<script>
+$(document).ready(function () {
+
+  const state = { type: "", status: "unread", page: 1 };
+
+  // 요청 번호: 조건을 빠르게 바꾸면 응답이 보낸 순서와 다르게 도착할 수 있어서,
+  // 가장 마지막에 보낸 요청의 응답만 화면에 그립니다. (PROBLEM_LOG D-23)
+  let requestNo = 0;
+
+  function loadAlerts() {
+    const myNo = ++requestNo;
+    $.ajax({
+      url: "/api/alerts", method: "GET", dataType: "json", cache: false, data: state,
+      success: function (res) {
+        if (myNo !== requestNo) return;      // 더 늦게 보낸 요청이 있으면 이 (오래된) 응답은 버림
+        state.page = res.page;
+        $("#cntUnread").text(fmt(res.unread_count) + "건");
+        $("#cntAnomaly").text(fmt(res.unread_by_type.ANOMALY) + "건");
+        $("#cntLost").text(fmt(res.unread_by_type.LOST) + "건");
+
+        const html = res.rows.map(a => `
+          <tr class="${a.is_read ? "read" : ""}">
+            <td>${esc(a.created_at)}</td>
+            <td>${alertTag(a.alert_type)}</td>
+            <td>${esc(a.opportunity_id)}<br><span class="muted">${esc(a.sales_agent || "")}</span></td>
+            <td class="wrap">${esc(a.message)}</td>
+            <td class="num">${usd(a.close_value)}</td>
+            <td>${a.is_read
+                  ? '<span class="muted">확인함 ' + esc((a.read_at || "").substring(5, 16)) + "</span>"
+                  : '<button type="button" class="btn secondary small btn-read" data-id="' + a.id + '">확인</button>'}</td>
+          </tr>`).join("");
+        $("#alertBody").html(html || '<tr><td colspan="6" class="muted">해당하는 알림이 없습니다.</td></tr>');
+        $("#listInfo").text("검색 결과 " + fmt(res.total) + "건");
+        $("#pageInfo").text(res.page + " / " + res.pages + " 페이지");
+        $("#btnPrev").prop("disabled", res.page <= 1);
+        $("#btnNext").prop("disabled", res.page >= res.pages);
+      }
+    });
+  }
+
+  function loadStalled() {
+    getJson("/api/alerts/stalled", function (d) {
+      $("#cntStalled").text(fmt(d.count) + "건");
+      $("#stallInfo").text("Engaging " + fmt(d.engaging) + "건 중 " + d.stall_days + "일 넘게 멈춘 건");
+      $("#stalledTitle").text("(" + d.stall_days + "일 초과 " + fmt(d.count) + "건)");
+      $("#stallToday").text(d.today);
+      $("#stalledBody").html(d.top.map(x => `
+        <tr>
+          <td>${esc(x.opportunity_id)}</td>
+          <td>${esc(x.account || "고객사 미정")}</td>
+          <td>${esc(x.product)}</td>
+          <td>${esc(x.sales_agent)}</td>
+          <td>${esc(x.engage_date)}</td>
+          <td class="num">${fmt(x.days)}일</td>
+        </tr>`).join("") || '<tr><td colspan="6" class="muted">해당하는 건이 없습니다.</td></tr>');
+    });
+  }
+
+  // 종류 / 확인 여부 버튼
+  $(".seg[data-type]").on("click", function () {
+    $(".seg[data-type]").removeClass("active");
+    $(this).addClass("active");
+    state.type = $(this).data("type");
+    state.page = 1;
+    loadAlerts();
+  });
+  $(".seg[data-status]").on("click", function () {
+    $(".seg[data-status]").removeClass("active");
+    $(this).addClass("active");
+    state.status = $(this).data("status");
+    state.page = 1;
+    loadAlerts();
+  });
+
+  // 확인 버튼 (markAlertsRead 는 common.js 에 있고, 상단 종 아이콘 숫자도 같이 갱신합니다)
+  $("#alertBody").on("click", ".btn-read", function () {
+    markAlertsRead($(this).data("id"), null, loadAlerts);
+  });
+  $("#btnReadAllPage").on("click", function () {
+    markAlertsRead(null, state.type, loadAlerts);
+  });
+
+  $("#btnPrev").on("click", function () { state.page -= 1; loadAlerts(); });
+  $("#btnNext").on("click", function () { state.page += 1; loadAlerts(); });
+
+  loadAlerts();
+  loadStalled();
+});
+</script>
+{% endblock %}

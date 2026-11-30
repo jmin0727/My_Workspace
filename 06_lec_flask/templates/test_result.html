@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+처리 결과 페이지<hr>
+
+{{MYRES}}<br>
+{{MYUID}}님 환영합니다<br>
+{{MYLIST}}<br>
+{{MYLIST[0]}} {{MYLIST[1]}} {{MYLIST[2]}}<br>
+<br>
+    <h2>처리 결과 페이지</h2><hr>
+    {% for i in MYLIST %}
+        <p>{{ i }}</p>
+    {% endfor %}
+
+</body>
+</html>

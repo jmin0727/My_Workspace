@@ -1,0 +1,387 @@
+{% extends "base.html" %}
+
+{% block title %}메인 | SalesFlow{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="{{ url_for('static', filename='charts.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <h1>영업 대시보드</h1>
+    <p class="subheading">기준일 <b id="today">-</b> (데이터에서 가장 최근 날짜) · 금액 단위 달러($)</p>
+  </div>
+  <div class="live"><span class="live-dot"></span> 마지막 갱신 <span id="updatedAt">-</span></div>
+</section>
+
+<!-- 1행: 누적 매출 / 상품별 마진율 / 평균 마진율 -->
+<section class="kpi-grid three">
+  <article class="kpi highlight">
+    <span>누적 매출</span>
+    <strong id="kpiRevenue">-</strong>
+    <small>Won(수주) 건의 계약 금액 합계</small>
+    <small id="kpiCostMargin">-</small>
+  </article>
+
+  <article class="kpi">
+    <span>상품별 마진율 <em class="kpi-note">마진 ÷ 매출, 높은 순</em></span>
+    <ul class="margin-list" id="marginList"></ul>
+  </article>
+
+  <article class="kpi">
+    <span>평균 마진율 <em class="kpi-note">전체 마진 ÷ 전체 매출</em></span>
+    <strong id="kpiMarginRate">-</strong>
+    <div class="meter" role="img" id="marginMeter" aria-label="매출 중 마진과 원가 비율">
+      <i class="meter-margin" id="meterMargin"></i><i class="meter-cost" id="meterCost"></i>
+    </div>
+    <div class="meter-legend"><span><i class="dot dot-margin"></i>마진 <b id="kpiMargin">-</b></span>
+      <span><i class="dot dot-cost"></i>원가 <b id="kpiCost">-</b></span></div>
+    <small>원가는 data/product_costs.csv 의 시연용 가상 값입니다</small>
+  </article>
+</section>
+
+<!-- 2행: 계약 성공 / 진행 중 / 전체 영업 건 -->
+<section class="kpi-grid three">
+  <article class="kpi"><span>계약 성공</span><strong id="kpiWon">-</strong><small id="kpiWinRate">-</small></article>
+  <article class="kpi"><span>진행 중</span><strong id="kpiOpen">-</strong><small>Prospecting + Engaging</small></article>
+  <article class="kpi"><span>전체 영업 건</span><strong id="kpiTotal">-</strong><small id="kpiLost">-</small></article>
+</section>
+
+<!-- 3행: 매출 예측 검증 (2017년 실제 데이터, 주/월 선택) -->
+<section class="panel">
+  <div class="panel-head">
+    <h2>매출 예측 검증 <span class="badge">2017년 실제 데이터</span></h2>
+    <div class="segmented" role="group" aria-label="예측 단위">
+      <button type="button" class="seg active" data-period="week">주 단위</button>
+      <button type="button" class="seg" data-period="month">월 단위</button>
+    </div>
+  </div>
+  <p class="panel-sub">
+    검증 기간의 각 주(또는 달)마다 <b>그 직전까지의 데이터로만 학습한 모델</b>이 하루 평균 매출을 예측하고, 실제 매출과 비교합니다.
+    시뮬레이터가 만드는 2018년 이후 매출은 예측에 쓰지 않습니다.
+  </p>
+
+  <div class="forecast-grid">
+    <div class="forecast-side">
+      <p class="empty-note hidden" id="fcEmpty"></p>
+      <div id="fcBody">
+        <div class="fc-label">검증 기간 <b id="fcTestRange">-</b></div>
+        <div class="fc-value" id="fcModelPct">-</div>
+        <div class="muted">모델 예측의 평균 오차 (실제 하루 평균 대비)</div>
+
+        <div class="fc-compare" aria-label="평균 오차 비교">
+          <div class="fc-bar-row"><span>모델</span><span class="fc-bar"><i id="fcBarModel" style="background:#eb6834"></i></span><b id="fcPctModel">-</b></div>
+          <div class="fc-bar-row"><span id="fcBaseName">단순 예측</span><span class="fc-bar"><i id="fcBarBase" style="background:#9aa5b5"></i></span><b id="fcPctBase">-</b></div>
+        </div>
+
+        <dl class="fc-metrics">
+          <div><dt id="fcCountLabel">검증한 주</dt><dd id="fcCount">-</dd></div>
+          <div><dt>평균 오차 (모델)</dt><dd id="fcModelMae">-</dd></div>
+          <div><dt id="fcBaseLabel">평균 오차 (단순 예측)</dt><dd id="fcBaseMae">-</dd></div>
+          <div><dt>예상 범위 적중률</dt><dd id="fcHit">-</dd></div>
+        </dl>
+        <p class="fc-note" id="fcNote"></p>
+      </div>
+    </div>
+    <div class="chart-box tall"><canvas id="forecastChart" role="img" aria-label="2017년 기간별 실제 하루 평균 매출과 검증 기간의 모델 예측 비교 그래프"></canvas></div>
+  </div>
+</section>
+
+<!-- 4행: 월별 추이 / 영업 단계별 현황 -->
+<section class="grid-2">
+  <article class="panel">
+    <h2>월별 계약 매출 추이</h2>
+    <p class="panel-sub">Won(수주) 건, 계약일 기준 / 점에 마우스를 올리면 자세한 값이 보입니다</p>
+    <div class="chart-box"><canvas id="monthlyChart" role="img" aria-label="월별 계약 매출 추이 꺾은선 그래프"></canvas></div>
+  </article>
+  <article class="panel">
+    <h2>영업 단계별 현황</h2>
+    <p class="panel-sub">전체 영업 건의 단계별 비율 · <b id="stageWinRate">-</b></p>
+    <div class="chart-box"><canvas id="stageChart" role="img" aria-label="영업 단계별 건수 원 그래프"></canvas></div>
+  </article>
+</section>
+
+<!-- 5행: 담당자별 성과 / 상품별 매출 -->
+<section class="grid-2">
+  <article class="panel">
+    <h2>담당자별 성과 TOP 10</h2>
+    <p class="panel-sub">계약 매출 순 (1위일수록 진한 색) / 마우스를 올리면 지역, 수주·미수주 건수와 승률</p>
+    <div class="chart-box tall"><canvas id="agentChart" role="img" aria-label="담당자별 계약 매출 TOP 10 막대 그래프"></canvas></div>
+  </article>
+  <article class="panel">
+    <h2>상품별 매출</h2>
+    <p class="panel-sub">Won(수주) 건의 계약 금액 합계 / 마우스를 올리면 마진과 마진율</p>
+    <div class="chart-box tall"><canvas id="productChart" role="img" aria-label="상품별 계약 매출 막대 그래프"></canvas></div>
+  </article>
+</section>
+{% endblock %}
+
+{% block script %}
+<script>
+$(document).ready(function () {
+
+  // ---------- 공통 (fmt, usd, esc, getJson 은 common.js / 색과 차트 설정은 charts.js) ----------
+  function showError(xhr) {
+    $("#updatedAt").text(errorText(xhr) || "서버 연결 확인 필요");
+  }
+  function load(url, onSuccess) { getJson(url, onSuccess, showError); }
+
+  let todayText = "";            // 서버가 알려준 기준일 (진행 중인 달을 구분할 때 사용)
+  let monthlyCounts = [];        // 월별 건수 (툴팁용)
+  let agentRows = [], productRows = [];
+  let forecastRows = [];         // 예측 차트의 주별 정보 (툴팁용)
+  const PRODUCT_COLORS = {};     // 상품 이름 -> 색 (정가 높은 순서대로 PALETTE)
+
+  // ---------- 차트 만들기 (빈 상태로 한 번만 만들고, 이후에는 데이터만 바꿔 끼웁니다) ----------
+
+  // 월별 매출: 선 하나 (수주 금액이라 Won 과 같은 파랑)
+  const monthlyChart = new Chart(document.getElementById("monthlyChart"), {
+    type: "line",
+    data: { labels: [], datasets: [{
+      data: [], borderColor: COLOR_ACTUAL, backgroundColor: COLOR_ACTUAL,
+      borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: 0.25
+    }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: false },          // 계열이 하나라 범례 없음 (제목이 설명)
+        tooltip: { callbacks: { label: ctx => " 매출 " + usd(ctx.parsed.y) + " (" + fmt(monthlyCounts[ctx.dataIndex]) + "건)" } }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, grid: { color: GRID }, ticks: { callback: v => usdShort(v) } }
+      }
+    }
+  });
+
+  // 영업 단계별: 원(도넛) 그래프. 단계마다 정해진 색 (Won 파랑 / Lost 빨강)
+  const stageChart = new Chart(document.getElementById("stageChart"), {
+    type: "doughnut",
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderColor: "#fff", borderWidth: 2 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: "58%",
+      plugins: {
+        // 범례는 그래프 아래 (오른쪽에 두면 좁은 화면에서 글자가 잘림)
+        legend: { position: "bottom", labels: { usePointStyle: true, pointStyle: "rectRounded", boxWidth: 10, boxHeight: 10, padding: 14 } },
+        tooltip: { callbacks: { label: ctx => " " + ctx.label } }
+      }
+    }
+  });
+
+  // 담당자별 성과 TOP 10: 한 가지 색(파랑)으로, 1위가 가장 진하고 아래로 갈수록 옅게 (rankColor 는 charts.js)
+  const agentChart = makeHBarChart("agentChart", function (ctx) {
+    const r = agentRows[ctx.dataIndex];
+    return [" " + (ctx.dataIndex + 1) + "위 · 매출 " + usd(r.revenue) + " · " + r.regional_office,
+            " 수주 " + fmt(r.won) + "건 / 미수주 " + fmt(r.lost) + "건 · 승률 " + r.win_rate + "%"];
+  });
+
+  // 상품별 매출: 상품마다 다른 색 (상품별 마진율 카드와 같은 색)
+  const productChart = makeHBarChart("productChart", function (ctx) {
+    const r = productRows[ctx.dataIndex];
+    const lines = [" 매출 " + usd(r.revenue) + " (수주 " + fmt(r.cnt) + "건)"];
+    if (r.margin !== null) lines.push(" 마진 " + usd(r.margin) + " · 마진율 " + (r.margin_rate === null ? "—" : r.margin_rate + "%"));
+    return lines;
+  });
+
+  // 매출 예측 검증: 예상 범위(연한 띠) + 실제(파랑 실선) + 모델 예측(주황 점선, 마름모)
+  // (단순 예측 선은 그래프를 복잡하게 해서 뺐습니다. 단순 예측과의 비교는 왼쪽 막대로만 보여 줍니다)
+  const forecastChart = new Chart(document.getElementById("forecastChart"), {
+    type: "line",
+    data: { labels: [], datasets: [
+      { label: "범위 아래", data: [], borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, fill: false },
+      { label: "예상 범위 (80%)", data: [], borderWidth: 0, pointRadius: 0, pointHoverRadius: 0,
+        fill: "-1", backgroundColor: "rgba(235, 104, 52, 0.12)" },
+      { label: "실제 하루 평균", data: [], borderColor: COLOR_ACTUAL, backgroundColor: COLOR_ACTUAL,
+        borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.2 },
+      { label: "모델 예측", data: [], borderColor: COLOR_FORECAST, backgroundColor: COLOR_FORECAST,
+        borderWidth: 2, borderDash: [6, 4], pointStyle: "rectRot", pointRadius: 5, pointHoverRadius: 7, tension: 0.2 }
+    ] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          position: "top", align: "start",
+          labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, filter: item => item.text !== "범위 아래" }
+        },
+        tooltip: {
+          filter: item => item.datasetIndex >= 2 && item.parsed.y !== null && !isNaN(item.parsed.y),   // 범위 띠는 afterBody 로 따로 표시
+          callbacks: {
+            label: ctx => " " + ctx.dataset.label + " " + usd(ctx.parsed.y),
+            afterBody: items => {
+              const r = forecastRows[items[0].dataIndex];
+              if (!r || !r.is_test) return "";
+              const err = (r.predicted - r.actual) / r.actual * 100;
+              return ["예상 범위 " + usd(r.low) + " ~ " + usd(r.high),
+                      "모델 오차 " + (err >= 0 ? "+" : "") + err.toFixed(1) + "%"];
+            }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { autoSkip: true, maxTicksLimit: 12, maxRotation: 0 } },
+        y: { beginAtZero: true, grid: { color: GRID }, ticks: { callback: v => usdShort(v) } }
+      }
+    }
+  });
+
+  // ---------- 데이터 가져와서 화면 갱신 ----------
+  function loadSummary() {
+    load("/api/summary", function (d) {
+      $("#kpiRevenue").text(usd(d.revenue));
+      $("#kpiCostMargin").text("원가 " + usd(d.cost) + " · 마진 " + usd(d.margin));
+      $("#kpiMarginRate").text(Number(d.margin_rate).toFixed(1) + "%");
+      $("#kpiMargin").text(usd(d.margin));
+      $("#kpiCost").text(usd(d.cost));
+      const marginPct = d.revenue ? Math.max(0, Math.min(100, d.margin / d.revenue * 100)) : 0;
+      $("#meterMargin").css("width", marginPct + "%");
+      $("#meterCost").css("width", (100 - marginPct) + "%");
+      $("#marginMeter").attr("aria-label", "매출 중 마진 " + marginPct.toFixed(1) + "%, 원가 " + (100 - marginPct).toFixed(1) + "%");
+
+      $("#kpiWon").text(fmt(d.won) + "건");
+      $("#kpiWinRate").text("승률 " + d.win_rate + "% (수주 ÷ 수주+미수주)");
+      $("#kpiOpen").text(fmt(d.open) + "건");
+      $("#kpiTotal").text(fmt(d.total) + "건");
+      $("#kpiLost").text("계약 실패(미수주) " + fmt(d.lost) + "건");
+      $("#today").text(d.today);
+      $("#updatedAt").text(d.server_time.substring(11));    // "2026-10-16 14:30:00" 에서 시각 부분만
+
+      // 영업 단계별 원 그래프: 이름에 건수와 비율을 같이 적어 색만으로 구분하지 않게 합니다.
+      const total = d.stages.reduce((sum, s) => sum + s.count, 0) || 1;
+      stageChart.data.labels = d.stages.map(s =>
+        STAGE_NAMES[s.stage] + "  " + fmt(s.count) + "건 · " + (s.count / total * 100).toFixed(1) + "%");
+      stageChart.data.datasets[0].data = d.stages.map(s => s.count);
+      stageChart.data.datasets[0].backgroundColor = d.stages.map(s => STAGE_COLORS[s.stage]);
+      stageChart.update("none");                             // "none": 매번 애니메이션이 반복되지 않게
+      $("#stageWinRate").text("승률 " + d.win_rate + "%");
+
+      todayText = d.today;
+      loadMonthly();     // 월별 그래프는 기준일을 알아야 '진행 중인 달'을 구분할 수 있어서 여기서 이어서 호출
+    });
+  }
+
+  // 기준일이 그 달의 마지막 날보다 앞이면 '아직 끝나지 않은 달'입니다.
+  function isPartialMonth(month, today) {
+    if (!today || month !== today.substring(0, 7)) return false;
+    const year = Number(month.substring(0, 4));
+    const mon = Number(month.substring(5, 7));
+    const lastDay = new Date(year, mon, 0).getDate();        // 다음 달의 0일 = 이번 달의 마지막 날
+    return Number(today.substring(8, 10)) < lastDay;
+  }
+
+  function loadMonthly() {
+    load("/api/monthly", function (rows) {
+      const last = rows.length - 1;
+      const partial = last >= 0 && isPartialMonth(rows[last].month, todayText);
+      monthlyCounts = rows.map(r => r.cnt);
+      // 진행 중인 달은 이름에 표시하고, 마지막 구간을 점선으로 그려 '아직 합계가 아님'을 알려줍니다.
+      monthlyChart.data.labels = rows.map((r, i) => (partial && i === last) ? r.month + " (진행 중)" : r.month);
+      monthlyChart.data.datasets[0].data = rows.map(r => r.revenue);
+      monthlyChart.data.datasets[0].segment = {
+        borderDash: ctx => (partial && ctx.p1DataIndex === last) ? [6, 4] : undefined
+      };
+      monthlyChart.update("none");
+    });
+  }
+
+  function loadAgents() {
+    load("/api/agents", function (rows) {
+      agentRows = rows;
+      fillBarChart(agentChart, rows, r => r.sales_agent, (r, i) => rankColor(i, rows.length));
+    });
+  }
+
+  function loadProducts() {
+    load("/api/products", function (rows) {
+      // 서버는 항상 '정가 높은 순'으로 보내므로, 그 순서로 색을 정하면 상품마다 색이 바뀌지 않습니다.
+      rows.forEach((r, i) => { PRODUCT_COLORS[r.product] = PALETTE[i % PALETTE.length]; });
+
+      // 상품별 마진율 카드 (마진율 높은 순)
+      const byRate = rows.filter(r => r.margin_rate !== null).sort((a, b) => b.margin_rate - a.margin_rate);
+      $("#marginList").html(byRate.map(r => `
+        <li>
+          <span class="m-name"><i class="dot" style="background:${PRODUCT_COLORS[r.product]}"></i>${esc(r.product)}</span>
+          <span class="m-bar"><i style="width:${Math.max(0, Math.min(100, r.margin_rate))}%;background:${PRODUCT_COLORS[r.product]}"></i></span>
+          <b class="m-rate">${r.margin_rate.toFixed(1)}%</b>
+        </li>`).join("") || '<li class="muted">아직 수주한 건이 없습니다.</li>');
+
+      // 상품별 매출 차트 (매출 높은 순, 색은 상품마다 고정)
+      productRows = rows.slice().sort((a, b) => b.revenue - a.revenue);
+      fillBarChart(productChart, productRows, r => r.product, r => PRODUCT_COLORS[r.product]);
+    });
+  }
+
+  // ---------- 매출 예측 검증 (주 / 월 선택) ----------
+  let fcPeriod = "week";              // 지금 보고 있는 예측 단위
+  const PERIOD_TEXT = {
+    week:  { count: "검증한 주", unit: "주", base: "지난주 평균 그대로" },
+    month: { count: "검증한 달", unit: "달", base: "최근 4주 평균 그대로" }
+  };
+
+  function periodLabel(r) {
+    // 주: 시작일 '17.10.02' / 월: '2017-10'
+    return fcPeriod === "week" ? r.start.substring(2).replace(/-/g, ".") : r.start.substring(0, 7);
+  }
+
+  $(".seg[data-period]").on("click", function () {
+    $(".seg[data-period]").removeClass("active");
+    $(this).addClass("active");
+    fcPeriod = $(this).data("period");
+    loadForecast();
+  });
+
+  let forecastRequestNo = 0;          // 주/월을 빠르게 바꿀 때 늦게 도착한 이전 응답은 무시
+  function loadForecast() {
+    const myNo = ++forecastRequestNo;
+    load("/api/forecast?period=" + fcPeriod, function (d) {
+      if (myNo !== forecastRequestNo) return;
+      $("#fcEmpty").toggleClass("hidden", d.available).text(d.message || "");
+      $("#fcBody").toggleClass("hidden", !d.available);
+      if (!d.available) return;
+
+      // 왼쪽: 검증 결과 요약
+      const T = PERIOD_TEXT[d.period], m = d.metrics;
+      $("#fcTestRange").text(d.test_from + " ~ " + d.test_to.substring(5));
+      $("#fcModelPct").text("오차 " + m.model_pct.toFixed(1) + "%");
+      const maxPct = Math.max(m.model_pct, m.baseline_pct) || 1;
+      $("#fcBarModel").css("width", (m.model_pct / maxPct * 100) + "%");
+      $("#fcBarBase").css("width", (m.baseline_pct / maxPct * 100) + "%");
+      $("#fcPctModel").text(m.model_pct.toFixed(1) + "%");
+      $("#fcPctBase").text(m.baseline_pct.toFixed(1) + "%");
+      $("#fcCountLabel").text(T.count);
+      $("#fcBaseLabel").text("평균 오차 (" + T.base + ")");
+      $("#fcCount").text(m.count + T.unit);
+      $("#fcModelMae").text(usd(m.model_mae));
+      $("#fcBaseMae").text(usd(m.baseline_mae));
+      $("#fcHit").text(m.range_hit_rate + "%");
+      const diff = (1 - m.model_mae / m.baseline_mae) * 100;
+      $("#fcNote").text((diff >= 0
+        ? "검증한 " + m.count + T.unit + " 동안 모델의 오차가 '" + T.base + "'보다 " + diff.toFixed(1) + "% 작았습니다."
+        : "검증한 " + m.count + T.unit + " 동안은 '" + T.base + "'이 " + (-diff).toFixed(1) + "% 더 정확했습니다.")
+        + (d.period === "month" ? " 검증한 달이 3개뿐이라 참고용으로 보세요." : ""));
+
+      // 그래프: 2017-03 ~ 2017-12 실제 + 검증 기간의 예측
+      forecastRows = d.timeline.map(r => Object.assign({ label: periodLabel(r) }, r));
+      forecastChart.data.labels = forecastRows.map(r => r.label);
+      forecastChart.data.datasets[0].data = forecastRows.map(r => r.low);
+      forecastChart.data.datasets[1].data = forecastRows.map(r => r.high);
+      forecastChart.data.datasets[2].data = forecastRows.map(r => r.actual);
+      forecastChart.data.datasets[3].data = forecastRows.map(r => r.predicted);
+      forecastChart.update("none");
+    });
+  }
+
+  function refreshAll() {
+    loadSummary();          // (안에서 월별 그래프도 갱신)
+    loadAgents();
+    loadProducts();
+    loadForecast();
+  }
+
+  refreshAll();                      // 화면을 열 때 한 번만 불러옴 (새 데이터는 새로고침(F5)으로 확인)
+});
+</script>
+{% endblock %}

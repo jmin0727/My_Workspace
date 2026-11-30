@@ -1,0 +1,459 @@
+{% extends "base.html" %}
+
+{% block title %}영업 목록 | SalesFlow{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="{{ url_for('static', filename='charts.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <h1>영업 목록</h1>
+    <p class="subheading">영업 건을 검색·정렬하고 신규 등록/수정합니다. 저장하면 Kafka 를 거쳐 DB 에 반영됩니다. (금액 단위: 달러 $)</p>
+  </div>
+  <div class="heading-actions">
+    <button type="button" class="btn secondary" id="btnExport">CSV 내려받기</button>
+    <button type="button" class="btn" id="btnNew">+ 신규 등록</button>
+  </div>
+</section>
+
+<!-- 고객사 분석: 업종별 / 고객사 소재 국가별 / 고객사별 계약 매출 (Won 건 전체 기준) -->
+<section class="grid-3">
+  <article class="panel">
+    <h2>고객사 업종별 매출</h2>
+    <p class="panel-sub">상위 7개 업종 + 기타</p>
+    <div class="chart-box"><canvas id="sectorChart" role="img" aria-label="고객사 업종별 계약 매출 막대 그래프"></canvas></div>
+  </article>
+  <article class="panel">
+    <h2>고객사 소재 국가별 매출</h2>
+    <p class="panel-sub">고객사 사무소 위치, 상위 7개국 + 기타</p>
+    <div class="chart-box"><canvas id="countryChart" role="img" aria-label="고객사 소재 국가별 계약 매출 막대 그래프"></canvas></div>
+  </article>
+  <article class="panel">
+    <h2>고객사별 매출</h2>
+    <p class="panel-sub">계약 매출 상위 8개 고객사 (1위일수록 진한 색)</p>
+    <div class="chart-box"><canvas id="accountChart" role="img" aria-label="고객사별 계약 매출 TOP 8 막대 그래프"></canvas></div>
+  </article>
+</section>
+
+<section class="panel">
+  <!-- 필터: 검색어 / 단계 / 정렬 -->
+  <div class="filter-box">
+    <label class="field span-6">검색어
+      <input type="text" id="q" placeholder="영업 ID, 고객사, 담당자, 상품">
+    </label>
+    <label class="field span-3">영업 단계
+      <select id="stageFilter"></select>
+    </label>
+    <label class="field span-3">정렬
+      <select id="sortSelect">
+        <option value="recent">최근 수정순</option>
+        <option value="value_desc">계약 금액 높은순 ▼</option>
+        <option value="value_asc">계약 금액 낮은순 ▲</option>
+      </select>
+    </label>
+
+    <!-- 기간: 직접 지정 -->
+    <label class="field span-3">기간 기준
+      <select id="dateBasis">
+        <option value="close_date">계약일</option>
+        <option value="engage_date">영업 시작일</option>
+      </select>
+    </label>
+    <label class="field span-3">시작일 <input type="date" id="dateFrom"></label>
+    <label class="field span-3">종료일 <input type="date" id="dateTo"></label>
+    <div class="field span-3">빠른 선택
+      <div class="chips">
+        <button type="button" class="chip" data-days="7">7일</button>
+        <button type="button" class="chip" data-days="30">30일</button>
+        <button type="button" class="chip" data-days="90">90일</button>
+        <button type="button" class="chip" data-days="0">전체</button>
+      </div>
+    </div>
+
+    <!-- 지역 / 팀(매니저) / 담당자 -->
+    <label class="field span-3">지역
+      <select id="regionFilter"></select>
+    </label>
+    <label class="field span-3">팀 (매니저)
+      <select id="managerFilter"></select>
+    </label>
+    <label class="field span-3">담당자
+      <select id="agentFilter"></select>
+    </label>
+    <div class="field span-3">
+      <div class="filter-actions">
+        <button type="button" class="btn" id="btnSearch">검색</button>
+        <button type="button" class="btn secondary" id="btnReset">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="muted list-info" id="listInfo"></p>
+  <p class="hint" style="margin: 0 0 10px;">
+    빠른 선택의 '7일/30일/90일'은 데이터의 가장 최근 날짜(<b id="todayInfo">-</b>)를 기준으로 합니다.
+    금액 정렬을 하면 금액이 없거나 0인 건(진행 중, Lost)은 항상 맨 뒤로 갑니다.
+  </p>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>영업 ID</th><th>고객사</th><th>담당자 / 지역·팀</th><th>상품</th><th>단계</th>
+          <th>시작일</th><th>계약일</th>
+          <th class="num sortable" id="thValue" title="클릭하면 정렬이 바뀝니다">계약 금액($) <span id="sortArrow"></span></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="dealBody"></tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <button type="button" class="btn secondary" id="btnPrev">이전</button>
+    <span id="pageInfo"></span>
+    <button type="button" class="btn secondary" id="btnNext">다음</button>
+  </div>
+</section>
+
+<!-- 신규 등록 / 수정 팝업 (처음에는 hidden 상태) -->
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <h2 id="modalTitle">신규 영업 등록</h2>
+    <form id="dealForm" autocomplete="off">
+      <input type="hidden" id="mode" value="create">
+      <input type="hidden" id="oppId" value="">
+
+      <div class="form-grid">
+        <label>영업 담당자 <select id="sales_agent"></select></label>
+        <label>상품 <select id="product"></select></label>
+        <label>고객사 <select id="account"></select></label>
+        <label>영업 단계 <select id="deal_stage"></select></label>
+        <label>영업 시작일 <input type="date" id="engage_date"></label>
+        <label>계약일 <input type="date" id="close_date"></label>
+        <label>계약 금액 (USD $) <input type="number" id="close_value" min="0" step="1" placeholder="Won 일 때만 입력 (달러)"></label>
+      </div>
+      <p class="hint">
+        단계에 따라 입력할 수 있는 항목이 달라집니다.
+        Prospecting: 날짜·금액 없음 / Engaging: 시작일 / Won: 시작일·계약일·금액 / Lost: 시작일·계약일 (금액은 0으로 저장)
+      </p>
+
+      <p id="formMessage" class="form-message"></p>
+      <div class="form-actions">
+        <button type="button" class="btn secondary" id="btnCancel">취소</button>
+        <button type="submit" class="btn">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block script %}
+<script>
+$(document).ready(function () {
+
+  // 지금 보고 있는 검색 조건 (이 값이 그대로 서버로 전달됩니다)
+  const state = {
+    q: "", stage: "", region: "", manager: "", agent: "",
+    date_basis: "close_date", date_from: "", date_to: "",
+    sort: "recent", page: 1
+  };
+  let todayText = "";      // 데이터상의 '오늘' (빠른 기간 선택과 날짜 기본값에 사용)
+  let teams = [];          // [{sales_agent, manager, regional_office}, ...]
+
+  // ---------- 선택 목록(select) 채우기 ----------
+  function fillSelect($select, items, blankText) {
+    const previous = $select.val();
+    $select.empty();
+    if (blankText !== null) {
+      $select.append($("<option></option>").val("").text(blankText));
+    }
+    $.each(items, function (i, item) {
+      $select.append($("<option></option>").val(item).text(item));
+    });
+    if (previous && items.indexOf(previous) >= 0) $select.val(previous);   // 이전에 고른 값 유지
+  }
+
+  function unique(list) {
+    return list.filter(function (v, i) { return list.indexOf(v) === i; });
+  }
+
+  // 지역 -> 팀(매니저) -> 담당자 순서로 선택지가 좁혀집니다.
+  function refreshTeamFilters() {
+    const region = $("#regionFilter").val();
+    const managersInRegion = unique(teams.filter(t => !region || t.regional_office === region).map(t => t.manager));
+    fillSelect($("#managerFilter"), managersInRegion, "전체 팀");
+
+    const manager = $("#managerFilter").val();
+    const agents = teams.filter(t => (!region || t.regional_office === region) && (!manager || t.manager === manager))
+                        .map(t => t.sales_agent).sort();
+    fillSelect($("#agentFilter"), agents, "전체 담당자");
+  }
+
+  $.ajax({
+    url: "/api/options", method: "GET", dataType: "json",
+    success: function (data) {
+      todayText = data.today;
+      teams = data.teams;
+      $("#todayInfo").text(todayText);
+      fillSelect($("#stageFilter"), data.stages, "전체 단계");
+      fillSelect($("#regionFilter"), unique(teams.map(t => t.regional_office)).sort(), "전체 지역");
+      refreshTeamFilters();
+      fillSelect($("#sales_agent"), data.agents, "선택하세요");
+      fillSelect($("#product"), data.products, "선택하세요");
+      fillSelect($("#account"), data.accounts, "미정");
+      fillSelect($("#deal_stage"), data.stages, null);
+    }
+  });
+
+  // ---------- 목록 불러오기 ----------
+  const SORT_ARROW = { recent: "", value_desc: "▼", value_asc: "▲" };
+
+  function describeFilter() {
+    const parts = [];
+    if (state.q) parts.push("검색어 '" + state.q + "'");
+    if (state.stage) parts.push(state.stage);
+    if (state.region) parts.push("지역 " + state.region);
+    if (state.manager) parts.push("팀 " + state.manager);
+    if (state.agent) parts.push("담당자 " + state.agent);
+    if (state.date_from || state.date_to) {
+      const basis = state.date_basis === "engage_date" ? "시작일" : "계약일";
+      parts.push(basis + " " + (state.date_from || "처음") + " ~ " + (state.date_to || "오늘"));
+    }
+    return parts.length ? " · 조건: " + parts.join(", ") : "";
+  }
+
+  // 요청 번호: 조건을 빠르게 바꾸면 응답이 보낸 순서와 다르게 도착할 수 있어서,
+  // 가장 마지막에 보낸 요청의 응답만 화면에 그립니다. (PROBLEM_LOG D-23)
+  let requestNo = 0;
+
+  function loadList() {
+    const myNo = ++requestNo;
+    $.ajax({
+      url: "/api/deals", method: "GET", dataType: "json", cache: false,
+      data: state,
+      success: function (res) {
+        if (myNo !== requestNo) return;      // 더 늦게 보낸 요청이 있으면 이 (오래된) 응답은 버림
+        state.page = res.page;
+
+        const html = res.rows.map(r => `
+          <tr>
+            <td>${esc(r.opportunity_id)}</td>
+            <td>${esc(r.account || "미정")}</td>
+            <td>${esc(r.sales_agent)}<br><span class="muted">${esc(r.regional_office)} · ${esc(r.manager)}</span></td>
+            <td>${esc(r.product)}</td>
+            <td><span class="pill pill-${esc(r.deal_stage)}">${esc(r.deal_stage)}</span></td>
+            <td>${esc(r.engage_date)}</td>
+            <td>${esc(r.close_date)}</td>
+            <td class="num">${usd(r.close_value)}</td>
+            <td><button type="button" class="link-btn btn-edit" data-id="${esc(r.opportunity_id)}">수정</button></td>
+          </tr>`).join("");
+        $("#dealBody").html(html || '<tr><td colspan="9" class="muted">검색 결과가 없습니다.</td></tr>');
+
+        $("#listInfo").removeClass("error").text("검색 결과 " + fmt(res.total) + "건" + describeFilter());
+        $("#pageInfo").text(res.page + " / " + res.pages + " 페이지");
+        $("#btnPrev").prop("disabled", res.page <= 1);
+        $("#btnNext").prop("disabled", res.page >= res.pages);
+        $("#sortArrow").text(SORT_ARROW[state.sort] || "");
+      },
+      error: function (xhr) {
+        if (myNo !== requestNo) return;
+        // 날짜를 거꾸로 넣은 경우 등 서버가 알려 준 오류를 그대로 보여줍니다.
+        $("#listInfo").addClass("error").text(errorText(xhr));
+      }
+    });
+  }
+
+  // 입력칸의 값을 state 로 옮기고 1페이지부터 다시 검색
+  function search() {
+    state.q = $("#q").val().trim();
+    state.stage = $("#stageFilter").val();
+    state.region = $("#regionFilter").val();
+    state.manager = $("#managerFilter").val();
+    state.agent = $("#agentFilter").val();
+    state.date_basis = $("#dateBasis").val();
+    state.date_from = $("#dateFrom").val();
+    state.date_to = $("#dateTo").val();
+    state.sort = $("#sortSelect").val();
+    state.page = 1;
+    loadList();
+  }
+
+  $("#btnSearch").on("click", search);
+  $("#q").on("keydown", function (e) { if (e.key === "Enter") search(); });
+  // 선택 상자와 날짜는 바꾸는 즉시 적용
+  $("#stageFilter, #sortSelect, #dateBasis, #dateFrom, #dateTo, #agentFilter").on("change", search);
+  $("#regionFilter").on("change", function () { refreshTeamFilters(); search(); });
+  $("#managerFilter").on("change", function () {
+    // 팀을 고르면 그 팀의 지역으로 지역 선택도 맞춰 줍니다.
+    const manager = $(this).val();
+    if (manager) {
+      const t = teams.filter(x => x.manager === manager)[0];
+      $("#regionFilter").val(t.regional_office);
+    }
+    refreshTeamFilters();      // 같은 팀이 계속 선택된 채로 담당자 목록만 좁혀집니다
+    search();
+  });
+
+  // 빠른 기간 선택: 데이터의 최근 날짜 기준으로 N일 (0 = 기간 해제)
+  $(".chip").on("click", function () {
+    const days = Number($(this).data("days"));
+    if (days === 0) {
+      $("#dateFrom").val(""); $("#dateTo").val("");
+    } else {
+      $("#dateTo").val(todayText);
+      $("#dateFrom").val(addDays(todayText, -(days - 1)));
+    }
+    search();
+  });
+
+  $("#btnReset").on("click", function () {
+    $("#q").val("");
+    $("#stageFilter, #regionFilter, #managerFilter, #agentFilter").val("");
+    refreshTeamFilters();      // 지역/팀/담당자를 모두 '전체'로 비운 뒤 선택지를 다시 채웁니다
+    $("#dateBasis").val("close_date");
+    $("#dateFrom").val(""); $("#dateTo").val("");
+    $("#sortSelect").val("recent");
+    search();
+  });
+
+  // '계약 금액' 제목을 누르면 정렬이 바뀝니다: 기본 -> 높은순 -> 낮은순 -> 기본
+  $("#thValue").on("click", function () {
+    const next = { recent: "value_desc", value_desc: "value_asc", value_asc: "recent" };
+    $("#sortSelect").val(next[$("#sortSelect").val()]);
+    search();
+  });
+
+  $("#btnPrev").on("click", function () { state.page -= 1; loadList(); });
+  $("#btnNext").on("click", function () { state.page += 1; loadList(); });
+
+  loadList();
+
+  // ---------- CSV 내려받기: 지금 검색 조건 그대로 (전체 페이지) ----------
+  $("#btnExport").on("click", function () {
+    const params = Object.assign({}, state);
+    delete params.page;
+    window.location.href = "/api/export/deals.csv?" + $.param(params);     // 파일 다운로드는 주소 이동으로 처리
+  });
+
+  // ---------- 팝업(등록/수정 폼) ----------
+  function showMessage(text, isError) {
+    $("#formMessage").text(text).removeClass("error ok").addClass(isError ? "error" : "ok");
+  }
+
+  // 영업 단계에 따라 입력칸을 켜고 끕니다. (서버도 같은 규칙으로 다시 검사합니다)
+  function applyStageRules(fillDefaults) {
+    const stage = $("#deal_stage").val();
+    const useEngage = stage !== "Prospecting";
+    const useClose = stage === "Won" || stage === "Lost";
+    const useValue = stage === "Won";
+
+    $("#engage_date").prop("disabled", !useEngage);
+    $("#close_date").prop("disabled", !useClose);
+    $("#close_value").prop("disabled", !useValue);
+
+    if (!useEngage) $("#engage_date").val("");
+    if (!useClose) $("#close_date").val("");
+    if (!useValue) $("#close_value").val("");
+
+    if (fillDefaults) {      // 비어 있는 날짜는 '오늘'로 채워 줌
+      if (useEngage && !$("#engage_date").val()) $("#engage_date").val(todayText);
+      if (useClose && !$("#close_date").val()) $("#close_date").val(todayText);
+    }
+  }
+
+  function openModal(mode, deal) {
+    $("#mode").val(mode);
+    $("#oppId").val(deal ? deal.opportunity_id : "");
+    $("#modalTitle").text(mode === "edit" ? "영업 건 수정 (" + deal.opportunity_id + ")" : "신규 영업 등록");
+
+    $("#sales_agent").val(deal ? deal.sales_agent : "");
+    $("#product").val(deal ? deal.product : "");
+    $("#account").val(deal ? (deal.account || "") : "");
+    $("#deal_stage").val(deal ? deal.deal_stage : "Prospecting");
+    $("#engage_date").val(deal && deal.engage_date ? deal.engage_date : "");
+    $("#close_date").val(deal && deal.close_date ? deal.close_date : "");
+    $("#close_value").val(deal && deal.close_value !== null ? deal.close_value : "");
+
+    applyStageRules(false);
+    showMessage("", false);
+    $("#modal").removeClass("hidden");
+  }
+
+  function closeModal() { $("#modal").addClass("hidden"); }
+
+  $("#deal_stage").on("change", function () { applyStageRules(true); });
+  $("#btnNew").on("click", function () { openModal("create", null); });
+  $("#btnCancel").on("click", closeModal);
+  $("#modal").on("click", function (e) { if (e.target.id === "modal") closeModal(); });   // 바깥 어두운 곳 클릭
+  $(document).on("keydown", function (e) {
+    if (e.key === "Escape") closeModal();
+  });
+
+  // 목록의 [수정] 버튼 (목록이 계속 다시 그려지므로 $(document).on 으로 연결)
+  $(document).on("click", ".btn-edit", function () {
+    const id = $(this).data("id");
+    $.ajax({
+      url: "/api/deals/" + encodeURIComponent(id), method: "GET", dataType: "json",
+      success: function (deal) { openModal("edit", deal); }
+    });
+  });
+
+  // ---------- 저장 (Ajax 로 서버에 JSON 전송 -> 서버가 Kafka 로 이벤트 전송) ----------
+  $("#dealForm").on("submit", function (e) {
+    e.preventDefault();          // 폼이 페이지를 새로고침하지 않게 막고, 아래 Ajax 로 보냄
+
+    const body = {
+      sales_agent: $("#sales_agent").val(),
+      product: $("#product").val(),
+      account: $("#account").val(),
+      deal_stage: $("#deal_stage").val(),
+      engage_date: $("#engage_date").val(),
+      close_date: $("#close_date").val(),
+      close_value: $("#close_value").val()
+    };
+    const isEdit = $("#mode").val() === "edit";
+
+    $.ajax({
+      url: isEdit ? "/api/deals/" + encodeURIComponent($("#oppId").val()) : "/api/deals",
+      method: isEdit ? "PUT" : "POST",
+      contentType: "application/json",
+      data: JSON.stringify(body),
+      dataType: "json",
+      success: function (res) {
+        showMessage(res.message, false);
+        setTimeout(closeModal, 900);
+        setTimeout(loadList, 1500);    // consumer 가 DB 에 반영할 시간을 잠깐 준 뒤 목록 새로고침
+      },
+      error: function (xhr) { showMessage(errorText(xhr), true); }
+    });
+  });
+
+  // ---------- 고객사 분석 차트 3개 (항목마다 다른 색, '기타'는 회색) ----------
+  let analysis = { sectors: [], countries: [], accounts: [] };
+  function tip(key) {
+    return ctx => {
+      const r = analysis[key][ctx.dataIndex];
+      return " 매출 " + usd(r.revenue) + " (수주 " + fmt(r.cnt) + "건)";
+    };
+  }
+  const sectorChart = makeHBarChart("sectorChart", tip("sectors"));
+  const countryChart = makeHBarChart("countryChart", tip("countries"));
+  const accountChart = makeHBarChart("accountChart", tip("accounts"));
+  const colorOf = (r, i) => r.is_other ? OTHER_COLOR : PALETTE[i % PALETTE.length];
+
+  function loadAnalysis() {
+    getJson("/api/analysis", function (d) {
+      analysis = d;
+      fillBarChart(sectorChart, d.sectors, r => r.name, colorOf);
+      fillBarChart(countryChart, d.countries, r => r.name, colorOf);
+      fillBarChart(accountChart, d.accounts, r => r.name, (r, i) => rankColor(i, d.accounts.length));   // TOP 순위: 진함 -> 옅음
+    });
+  }
+  loadAnalysis();
+});
+</script>
+{% endblock %}

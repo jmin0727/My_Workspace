@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Titanic</title>
+
+    <style>
+        /* 항목 이름과 입력창 사이 간격 */
+        .label {
+            display: inline-block;
+            width: 200px;
+        }
+
+        /* 확인하기 버튼 디자인 */
+        #btn1 {
+            background-color: #28a745;
+            color: white;
+            font-weight: bold;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div style="background-color: #f7f5f5;">
+<h2>타이타닉 생존율 예측</h2>
+정보를 입력하고 생존 가능성을 확인해 보세요.<br>
+    <hr>
+</div>
+
+:: Passenger Info :: <form action="/form_Titanic" method="post"> <br>
+    <b class="label"> name </b>
+    <input type="radio"  name="name"     id="name1"     value="0">Mr
+    <input type="radio"  name="name"     id="name2"     value="1">Miss
+    <input type="radio"  name="name"     id="name3"     value="2">Mrs
+    <input type="radio"  name="name"     id="name4"     value="3">Master<br>
+    <b class="label"> sex </b>
+    <input type="radio"  name="gen"      id="gen-m"     value="0">남
+    <input type="radio"  name="gen"      id="gen-f"     value="1">여<br>
+    <b class="label"> pclass </b>
+    <input type="radio"  name="pclass"   id="pclass1"   value="1">1st class
+    <input type="radio"  name="pclass"   id="pclass2"   value="2">2nd class
+    <input type="radio"  name="pclass"   id="pclass3"   value="3">3rd class<br>
+    <b class="label"> age </b>
+    <input type="text"   name="age"      id="userage"   value="나이를 입력하세요"><br>
+    <b class="label"> siblings </b>
+    <input type="text"   name="sibsp"    id="sibsp"     value="형제/자매 수를 입력하세요"><br>
+    <b class="label"> parents </b>
+    <input type="text"   name="parch"    id="parch"     value="부모 수를 입력하세요"><br>
+    <b class="label"> Passenger fare </b>
+    <input type="text"   name="fare"     id="fare"      value="요금 총액을 입력하세요"><br>
+    <b class="label"> Port of Embarkation </b>
+    <input type="radio"  name="embarked" id="embarked1" value="0">Southampton
+    <input type="radio"  name="embarked" id="embarked2" value="1">Cherbourg
+    <input type="radio"  name="embarked" id="embarked3" value="2">Queenstown<br>
+    <br>
+    <input type="submit" name="btn"      id="btn1"      value="확인하기"><br>
+</form>
+<br>
+
+</body>
+</html>

@@ -1,0 +1,65 @@
+{# ------------------------------------------------------------
+   base.html : 모든 페이지가 공통으로 쓰는 틀 (상단 내비게이션 바, CSS, jQuery)
+   다른 페이지는 {% extends "base.html" %} 로 이 틀을 가져다 쓰고,
+   {% block ... %} 부분만 자기 내용으로 채웁니다.
+
+   상단 내비게이션 바
+     - 왼쪽 로고(SF SalesFlow)를 누르면 메인 화면으로 이동
+     - 영업 목록 / 변경 이력 메뉴
+     - 알림(종) 아이콘: 확인 안 한 알림 수 + 누르면 최근 알림 5건, 알림 페이지로 이동
+       (동작은 static/common.js 맨 아래)
+   ------------------------------------------------------------ #}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SalesFlow{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" title="메인 화면으로"><span class="brand-mark">SF</span>SalesFlow</a>
+    <nav>
+      <a href="/deals" class="{% if request.path == '/deals' %}active{% endif %}">영업 목록</a>
+      <a href="/history" class="{% if request.path == '/history' %}active{% endif %}">변경 이력</a>
+      <button type="button" id="simButton" class="sim-btn" title="가상 영업 이벤트를 자동으로 보냅니다 (실제 30초 = 가상 하루)">
+        <span class="sim-dot"></span><span id="simText">시뮬레이터 시작</span>
+      </button>
+
+      <div class="bell-wrap">
+        <button type="button" id="bellButton" class="bell {% if request.path == '/alerts' %}active{% endif %}"
+                aria-label="영업 알림" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Z"
+                  fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M9.5 19.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span class="bell-badge hidden" id="bellBadge">0</span>
+        </button>
+
+        <div class="bell-panel hidden" id="bellPanel">
+          <div class="bell-panel-head">
+            <b>영업 알림</b><span class="muted">확인 안 한 알림 <b id="bellCount">0</b>건</span>
+            <button type="button" class="link-btn" id="bellReadAll">모두 확인</button>
+          </div>
+          <ul class="bell-list" id="bellList"></ul>
+          <a href="/alerts" class="bell-more">알림 페이지에서 전체 보기 →</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- 새로 도착한 '계약 이상' 알림 팝업이 뜨는 자리 -->
+  <div class="toast-area" id="toastArea" aria-live="polite"></div>
+
+  {% block script %}{% endblock %}
+</body>
+</html>

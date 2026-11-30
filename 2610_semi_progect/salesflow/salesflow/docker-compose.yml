@@ -1,0 +1,41 @@
+# docker-compose.yml : Kafka 서버를 Docker 로 한 번에 켜는 설정 파일입니다.
+#
+#   켜기   :  docker compose up -d
+#   상태   :  docker compose ps          (STATUS 가 healthy 가 되면 준비 완료)
+#   로그   :  docker compose logs -f kafka
+#   끄기   :  docker compose down         (저장된 이벤트는 남음)
+#   초기화 :  docker compose down -v      (저장된 이벤트까지 모두 삭제)
+#
+# Zookeeper 없이 동작하는 KRaft 방식의 Kafka 한 대(브로커 1개)입니다.
+# 내 컴퓨터의 프로그램(app.py, consumer.py ...)은 localhost:9092 로 접속합니다. (config.py 의 KAFKA_SERVER)
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: salesflow-kafka
+    ports:
+      - "9092:9092"                 # 내 컴퓨터의 9092 포트를 컨테이너의 9092 포트에 연결
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092      # 클라이언트에게 알려 주는 접속 주소
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1                   # 브로커가 1대라서 복제본도 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0                   # consumer 가 빨리 시작되도록
+      KAFKA_NUM_PARTITIONS: 1                                     # 토픽 기본 파티션 수 (이벤트 순서를 지키려고 1개)
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 15s
+
+volumes:
+  kafka-data:

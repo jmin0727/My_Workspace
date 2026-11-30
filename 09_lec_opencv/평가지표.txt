@@ -1,0 +1,47 @@
+## 정확도 지표
+* IoU (Intersection over Union, 교집합/합집합) 
+    * 두 바운딩 박스가 얼마나 겹치는지를 나타내는 위치 예측 정확도 지표
+    * 모델이 예측한 박스(A)와 실제 정답 박스(B)의 교집합 면적을 합집합 면적으로 나눈 값
+    *  $ \text{IoU} = \frac{\text{Area of Overlap}}{\text{Area of Union}} $
+    * 0 ~ 1 사이 값 (1에 가까울수록 정답 박스와 완벽하게 일치함을 의미)
+* Confusion Matrix 
+    * IoU 임계치(기본값 보통 0.5)를 기준으로 예측의 성공 여부를 분류
+    * TP (True Positive): 모델이 객체가 있다고 예측했고, 실제로 그 자리에 해당 객체가 있는 경우 (IoU ≥ 임계치)
+    * FP (False Positive): 모델이 객체가 있다고 예측했으나, 틀린 경우 (오검출 / IoU < 임계치 또는 엉뚱한 클래스)
+    * FN (False Negative): 실제 객체가 있으나, 모델이 찾아내지 못하고 놓친 경우 (미검출)
+    * 정밀도 (Precision): 모델이 검출한 것 중 진짜 정답의 비율 = 정밀도가 높다 = 오검출(가짜 알람)이 적다.
+    * 재현율 (Recall / Sensitivity): 실제 정답 중 모델이 찾아낸 비율 = 재현율이 높다 = 미검출(놓친 객체)이 적다.
+* AP (Average Precision)
+    * 모델의 신뢰도(Confidence) 임계값을 조절함에 따라 변화하는 Precision-Recall 곡선 아래의 면적
+    * 하나의 클래스에 대한 종합 점수
+* **mAP (mean Average Precision) ★**
+    *  가장 결정적인 기준이 되는 종합 성능 지표
+    *  데이터셋에 존재하는 모든 클래스의 AP 값을 평균 낸 값
+* mAP50 (또는 mAP0.5)
+    * IoU 임계값을 0.5로 고정했을 때의 mAP
+    * 두 박스가 50% 이상만 겹치면 정답으로 인정
+    * 객체의 정확한 윤곽보다는 물체가 거기에 있는지, 클래스를 맞췄는지 위주로 평가
+* mAP50-95 (또는 mAP)
+    * IoU 임계값을 0.5부터 0.95까지 0.05 단위로 올리면서(0.5, 0.55, 0.6 ... 0.95) 총 10단계의 정밀도를 측정한 mAP의 평균
+    * 박스가 실제 물체와 얼마나 정밀하게 딱 맞아떨어지는지까지 엄격하게 평가
+
+
+
+
+## 속도 및 효율성 지표 (Speed & Efficiency) 
+* mAP50-95 : 정확하게 박스 치기
+* mAP50 : 대략 사물 유무나 분류가 목적
+* Inference Time, GFLOPs가 낮은 모델 : 버벅임 없이 실시간 작동
+----
+* Inference Time (추론 시간)
+    * 이미지 한 장을 모델에 입력하여 결과를 출력할 때까지 걸리는 시간(ms)
+    * 보통 Pre-process(전처리), Inference(모델 추론), Post-process(NMS 등 후처리) 시간의 합으로 표현
+* FPS (Frames Per Second)
+    * 1초에 몇 프레임의 영상을 처리할 수 있는지 나타내는 속도 지표
+    * $\text{FPS} = \frac{1000}{\text{추론 시간(ms)}}$
+* FLOPs (Floating Point Operations)
+    * 모델이 실행될 때 필요한 연산량
+    * 보통 GFLOPs(기가 플롭스) 단위로 표기(값이 작을수록 가볍고 빠른 모델)
+* Parameters
+    * 모델에 포함된 가중치(Weights)의 총 개수(M, 백만 단위)
+    * 모델의 용량 크기와 비례, 메모리 점유율에 영향을 줌

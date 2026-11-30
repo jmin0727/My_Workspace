@@ -1,0 +1,7 @@
+path: C:/IT/python_workspace/09_lec_opencv/lec_datasets/fire        
+train: images/train 
+val: images/val
+test: images/test  
+
+nc: 2
+names: ['fire', 'smoke']

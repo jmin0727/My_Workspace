@@ -1,0 +1,32 @@
+https://sb-admin-pro.startbootstrap.com/
+
+
+컨테이너 설치 및 실행(start/up)
+docker compose up -d
+docker compose down
+
+도커 컨네이너 내부 진입
+docker exec -it  kraft-kafka bash
+
+------------------------------------------------------------- 프로듀서
+토픽생성
+kafka-topics --create --topic sbs-topic   --bootstrap-server localhost:9092   --partitions 1 --replication-factor 1
+kafka-topics --create --topic test-topic   --bootstrap-server localhost:9092   --partitions 1 --replication-factor 1
+
+
+생성된 토픽 목록 보기(확인)
+kafka-topics --list --bootstrap-server localhost:9092
+
+
+토픽 삭제
+kafka-topics --delete --bootstrap-server localhost:9092 --topic test_topic
+kafka-topics --delete --bootstrap-server localhost:9092 --topic  cli_topic
+kafka-topics --delete --bootstrap-server localhost:9092 --topic  "test_topic|cli_topic"
+
+
+프로듀서 방송 시작
+kafka-console-producer --broker-list localhost:9092  --topic sbs-topic
+
+------------------------------------------------------------- 컨슈머
+컨슈머 방송 청취
+kafka-console-consumer  --bootstrap-server localhost:9092   --topic sbs-topic   --from-beginning

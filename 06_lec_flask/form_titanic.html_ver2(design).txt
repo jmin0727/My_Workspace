@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanic Survival</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 40px 20px;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: #f3f4ff;
+            background:
+                radial-gradient(ellipse at top left, #20265c 0%, transparent 45%),
+                radial-gradient(ellipse at bottom right, #351344 0%, transparent 45%),
+                #090b18;
+        }
+
+        .container {
+            max-width: 760px;
+            margin: auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .tag {
+            display: inline-block;
+            color: #4dfcff;
+            border: 1px solid #4dfcff;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            letter-spacing: 3px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 12px #4dfcff33;
+        }
+
+        h1 {
+            font-size: 36px;
+            margin: 8px 0 12px;
+            letter-spacing: 3px;
+            color: #ffffff;
+            text-shadow: 0 0 18px #00eaff88;
+        }
+
+        .subtitle {
+            color: #a6accb;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .form-card {
+            background: rgba(20, 23, 47, 0.92);
+            border: 1px solid #343b69;
+            border-radius: 18px;
+            padding: 30px;
+            box-shadow:
+                0 0 25px #00eaff12,
+                0 0 50px #a855f712;
+        }
+
+        .section-title {
+            color: #4dfcff;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+        }
+
+        .field {
+            margin-bottom: 25px;
+        }
+
+        .field-label {
+            display: block;
+            color: #e3e7ff;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+        }
+
+        .options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .options input[type="radio"] {
+            accent-color: #4dfcff;
+        }
+
+        .options label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #c7cce8;
+            background: #171b35;
+            border: 1px solid #343b61;
+            border-radius: 9px;
+            padding: 11px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .options label:hover {
+            border-color: #4dfcff;
+            color: #ffffff;
+            box-shadow: 0 0 10px #4dfcff22;
+        }
+
+        .text-input {
+            width: 100%;
+            background: #10142a;
+            border: 1px solid #343b61;
+            border-radius: 9px;
+            padding: 13px 15px;
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .text-input:focus {
+            border-color: #4dfcff;
+            box-shadow: 0 0 12px #4dfcff25;
+        }
+
+        .text-input::placeholder {
+            color: #737b9d;
+        }
+
+        .divider {
+            border: 0;
+            border-top: 1px solid #343b61;
+            margin: 28px 0;
+        }
+
+        #btn1 {
+            width: 100%;
+            margin-top: 10px;
+            padding: 16px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(100deg, #00d9ff, #8b5cf6, #ec4899);
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 0 20px #8b5cf644;
+            transition: 0.25s;
+        }
+
+        #btn1:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 28px #00eaff77;
+        }
+
+        .footer {
+            text-align: center;
+            color: #626a8e;
+            font-size: 11px;
+            margin-top: 22px;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 25px 12px;
+            }
+
+            .form-card {
+                padding: 22px 17px;
+            }
+
+            h1 {
+                font-size: 27px;
+            }
+
+            .options label {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header class="header">
+        <div class="tag">SURVIVAL SYSTEM / 1912</div>
+        <h1>TITANIC SURVIVAL</h1>
+        <div class="subtitle">
+            탑승자 정보를 입력하고 생존 가능성을 확인해 보세요.<br>
+            Enter your passenger information.
+        </div>
+    </header>
+
+    <form class="form-card"
+          action="/form_Titanic"
+          method="post">
+
+        <div class="section-title">
+            // PASSENGER INFO
+        </div>
+
+        <div class="field">
+            <span class="field-label">NAME / TITLE</span>
+            <div class="options">
+                <label><input type="radio" name="name" value="0" required> Mr</label>
+                <label><input type="radio" name="name" value="1"> Miss</label>
+                <label><input type="radio" name="name" value="2"> Mrs</label>
+                <label><input type="radio" name="name" value="3"> Master</label>
+            </div>
+        </div>
+
+        <div class="field">
+            <span class="field-label">SEX</span>
+            <div class="options">
+                <label><input type="radio" name="gen" value="0" required> 남성</label>
+                <label><input type="radio" name="gen" value="1"> 여성</label>
+            </div>
+        </div>
+
+        <div class="field">
+            <span class="field-label">PASSENGER CLASS</span>
+            <div class="options">
+                <label><input type="radio" name="pclass" value="1" required> 1st Class</label>
+                <label><input type="radio" name="pclass" value="2"> 2nd Class</label>
+                <label><input type="radio" name="pclass" value="3"> 3rd Class</label>
+            </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section-title">
+            // PERSONAL DATA
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="userage">AGE</label>
+            <input class="text-input" type="number"
+                   name="age" id="userage"
+                   placeholder="나이를 입력하세요" min="0" required>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="sibsp">SIBLINGS / SPOUSES</label>
+            <input class="text-input" type="number"
+                   name="sibsp" id="sibsp"
+                   placeholder="동승한 형제자매 / 배우자 수" min="0" required>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="parch">PARENTS / CHILDREN</label>
+            <input class="text-input" type="number"
+                   name="parch" id="parch"
+                   placeholder="동승한 부모 / 자녀 수" min="0" required>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="fare">PASSENGER FARE</label>
+            <input class="text-input" type="number"
+                   name="fare" id="fare"
+                   placeholder="티켓 요금" min="0" step="any" required>
+        </div>
+
+        <div class="field">
+            <span class="field-label">PORT OF EMBARKATION</span>
+            <div class="options">
+                <label><input type="radio" name="embarked" value="0" required> Southampton</label>
+                <label><input type="radio" name="embarked" value="1"> Cherbourg</label>
+                <label><input type="radio" name="embarked" value="2"> Queenstown</label>
+            </div>
+        </div>
+
+        <button type="submit" id="btn1">
+            PREDICT SURVIVAL&nbsp; ↗
+        </button>
+
+    </form>
+
+    <div class="footer">
+        TITANIC PASSENGER ANALYSIS · MACHINE LEARNING PROJECT
+    </div>
+
+</div>
+</body>
+</html>
