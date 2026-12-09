@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스마트 학교 급식 & AI 영양 분석</title>
+<link rel="stylesheet" as="style" crossorigin href="https://jsdelivr.net" />
+
+<style>
+    :root {
+        --bg-page: #F1F5F9;
+        --bg-card: #FFFFFF;
+        --navy-deep: #0F172A;
+        --blue-primary: #1D4ED8;
+        --blue-accent: #2563EB;
+        --blue-soft: #EFF6FF;
+        --blue-border: #DBEAFE;
+        --text-main: #0F172A;
+        --text-sub: #475569;
+        --text-muted: #94A3B8;
+        --border-subtle: #E2E8F0;
+    }
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        padding: 36px 20px 60px;
+        font-family: 'Pretendard', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+        background-color: var(--bg-page);
+        color: var(--text-main);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+        max-width: 1040px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    /* 1. 상단 히어로 배너 */
+    .hero-header {
+        position: relative;
+        overflow: hidden;
+        padding: 36px 42px;
+        border-radius: 24px;
+        background: linear-gradient(125deg, #0F172A 0%, #1E3A8A 55%, #2563EB 100%);
+        color: #FFFFFF;
+        box-shadow: 0 20px 40px -15px rgba(30, 58, 138, 0.35);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .hero-header::before {
+        content: "";
+        position: absolute;
+        width: 340px;
+        height: 340px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(96, 165, 250, 0.22) 0%, transparent 70%);
+        right: -60px;
+        top: -120px;
+        pointer-events: none;
+    }
+
+    .hero-left {
+        position: relative;
+        z-index: 1;
+    }
+
+    .hero-badge-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .service-tag {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #93C5FD;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .swagger-btn {
+        font-size: 11px;
+        font-weight: 600;
+        color: #FFFFFF;
+        background: rgba(37, 99, 235, 0.65);
+        padding: 5px 12px;
+        border-radius: 999px;
+        text-decoration: none;
+        border: 1px solid rgba(147, 197, 253, 0.4);
+        transition: all 0.2s ease;
+    }
+
+    .swagger-btn:hover {
+        background: #3B82F6;
+        transform: translateY(-1px);
+    }
+
+    .hero-title {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        margin-bottom: 8px;
+    }
+
+    .hero-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 15px;
+        color: #DBEAFE;
+        font-weight: 500;
+    }
+
+    .hero-meta span.divider {
+        opacity: 0.4;
+    }
+
+    /* 헤더 우측 핵심 칼로리 KPI 박스 */
+    .hero-kpi {
+        position: relative;
+        z-index: 1;
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 20px;
+        padding: 20px 28px;
+        min-width: 230px;
+        text-align: right;
+    }
+
+    .hero-kpi-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #BFDBFE;
+        letter-spacing: 0.5px;
+        margin-bottom: 6px;
+    }
+
+    .hero-kpi-value {
+        font-size: 32px;
+        font-weight: 800;
+        color: #FFFFFF;
+        letter-spacing: -0.5px;
+    }
+
+    /* 공통 카드 스타일 */
+    .card {
+        background: var(--bg-card);
+        border-radius: 22px;
+        padding: 28px 30px;
+        border: 1px solid var(--border-subtle);
+        box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        margin-bottom: 22px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .icon-box {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--blue-soft);
+        color: var(--blue-accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        font-weight: bold;
+    }
+
+    .card-header h2 {
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--text-main);
+        letter-spacing: -0.3px;
+    }
+
+    .card-header p {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    .pill-tag {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--blue-primary);
+        background: var(--blue-soft);
+        border: 1px solid var(--blue-border);
+        padding: 5px 12px;
+        border-radius: 999px;
+    }
+
+    /* 2. AI 식판 분석 섹션 */
+    .ai-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 24px;
+        align-items: stretch;
+    }
+
+    .ai-left-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .vision-frame {
+        flex: 1;
+        background: #0B1120;
+        border-radius: 16px;
+        padding: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid #1E293B;
+        min-height: 320px;
+    }
+
+    .vision-frame img {
+        width: 100%;
+        height: 100%;
+        max-height: 380px;
+        object-fit: contain;
+        border-radius: 10px;
+        display: block;
+    }
+
+    .vision-badge {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        background: rgba(15, 23, 42, 0.8);
+        backdrop-filter: blur(6px);
+        color: #60A5FA;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(96, 165, 250, 0.3);
+    }
+
+    /* 좌측 하단 AI 영양 합계 대시보드 */
+    .ai-summary-panel {
+        background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+        border: 1px solid #BFDBFE;
+        border-radius: 16px;
+        padding: 18px 20px;
+    }
+
+    .ai-summary-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+
+    .ai-summary-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #1E3A8A;
+    }
+
+    .ai-summary-kcal {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--blue-primary);
+    }
+
+    .macro-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .macro-box {
+        background: #FFFFFF;
+        border-radius: 12px;
+        padding: 10px 8px;
+        text-align: center;
+        box-shadow: 0 2px 6px rgba(30, 58, 138, 0.05);
+    }
+
+    .macro-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-sub);
+    }
+
+    .macro-val {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text-main);
+        margin-top: 3px;
+    }
+
+    /* 우측 AI 인식 음식 리스트 */
+    .ai-right-col {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .list-sub-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-sub);
+    }
+
+    .food-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+        justify-content: space-between;
+    }
+
+    .food-item-card {
+        background: #F8FAFC;
+        border: 1px solid var(--border-subtle);
+        border-left: 4px solid var(--blue-accent);
+        border-radius: 14px;
+        padding: 13px 16px;
+        transition: all 0.15s ease;
+    }
+
+    .food-item-card:hover {
+        background: var(--blue-soft);
+        border-color: #BFDBFE;
+        transform: translateX(3px);
+    }
+
+    .food-item-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+
+    .food-name {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .food-conf {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--blue-accent);
+        margin-left: 6px;
+    }
+
+    .kcal-chip {
+        background: var(--blue-primary);
+        color: #FFFFFF;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+    }
+
+    .food-macros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--text-sub);
+    }
+
+    .food-macros b {
+        color: var(--text-main);
+        font-weight: 600;
+    }
+
+    .non-food-strip {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #F1F5F9;
+        border: 1px dashed #CBD5E1;
+        border-radius: 10px;
+        padding: 8px 14px;
+        font-size: 12px;
+        color: var(--text-sub);
+    }
+
+    /* 3. 하단 식단 & 영양정보 2단 그리드 */
+    .bottom-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+    .menu-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .menu-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 13px 16px;
+        border-radius: 14px;
+        background: #F8FAFC;
+        border: 1px solid var(--border-subtle);
+        font-size: 14.5px;
+        font-weight: 600;
+        color: var(--text-main);
+    }
+
+    .menu-idx {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: var(--blue-soft);
+        color: var(--blue-primary);
+        font-size: 12px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .ntr-table {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ntr-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 6px;
+        border-bottom: 1px solid #F1F5F9;
+        font-size: 14px;
+    }
+
+    .ntr-row:last-child {
+        border-bottom: none;
+    }
+
+    .ntr-key {
+        color: var(--text-sub);
+        font-weight: 500;
+    }
+
+    .ntr-val {
+        color: var(--blue-primary);
+        font-weight: 700;
+    }
+
+    .footer {
+        text-align: center;
+        margin-top: 10px;
+        color: var(--text-muted);
+        font-size: 12px;
+        letter-spacing: 0.5px;
+    }
+
+    @media (max-width: 820px) {
+        .hero-header {
+            padding: 28px 24px;
+        }
+        .hero-kpi {
+            width: 100%;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .ai-grid,
+        .bottom-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+</head>
+
+
+<body>
+
+<div class="container">
+
+    <!-- 1. 상단 히어로 헤더 (학교명, 날짜, 오늘의 총 열량 통합) -->
+    <header class="hero-header">
+        <div class="hero-left">
+            <div class="hero-badge-row">
+                <span class="service-tag">SMART SCHOOL MEAL AI</span>
+                <a href="http://localhost:9991/docs" target="_blank" class="swagger-btn">API Docs ↗</a>
+            </div>
+            <h1 class="hero-title">오늘의 급식 & AI 영양 분석</h1>
+            <div class="hero-meta">
+                <span>🏫 {{ MY_SCHOOL_NAME }}</span>
+                <span class="divider">|</span>
+                <span>📅 {{ MY_DATA['급식일자'] }}</span>
+            </div>
+        </div>
+
+        <div class="hero-kpi">
+            <div class="hero-kpi-label">NEIS 기준 제공 열량</div>
+            <div class="hero-kpi-value">{{ MY_DATA['칼로리'] }}</div>
+        </div>
+    </header>
+
+    <!-- 2. AI 식판 비전 분석 대시보드 -->
+    <section class="card">
+        <div class="card-header">
+            <div class="card-header-left">
+                <div class="icon-box">🤖</div>
+                <div>
+                    <h2>AI 식판 메뉴 & 영양소 정밀 분석</h2>
+                    <p>YOLOv8 Segmentation 객체 인식 및 식약처 영양성분 DB 실시간 매칭</p>
+                </div>
+            </div>
+            <span class="pill-tag">VISION AI · 100g 기준</span>
+        </div>
+
+        {# 인식된 음식 영양소 합계 계산 #}
+        {% set ns = namespace(kcal=0.0, carb=0.0, prot=0.0, fat=0.0, food_cnt=0) %}
+        {% if MY_YOLO_PRED_NTR_LIST %}
+            {% for item in MY_YOLO_PRED_NTR_LIST %}
+                {% if item['matched'] %}
+                    {% set ns.kcal = ns.kcal + item['kcal'] %}
+                    {% set ns.carb = ns.carb + item['carb'] %}
+                    {% set ns.prot = ns.prot + item['prot'] %}
+                    {% set ns.fat = ns.fat + item['fat'] %}
+                    {% set ns.food_cnt = ns.food_cnt + 1 %}
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+
+        <div class="ai-grid">
+            <!-- 좌측: 다크 스튜디오 이미지 뷰어 + 하단 영양 합계 요약 카드 -->
+            <div class="ai-left-col">
+                <div class="vision-frame">
+                    <span class="vision-badge">SEGMENTATION RESULT</span>
+                    {% if MY_YOLO_PRED_IMG %}
+                        <img src="data:image/jpeg;base64,{{ MY_YOLO_PRED_IMG }}" alt="YOLO 식판 분석 결과">
+                    {% else %}
+                        <div style="color: #64748B; font-size: 14px;">분석된 식판 이미지가 없습니다.</div>
+                    {% endif %}
+                </div>
+
+                <div class="ai-summary-panel">
+                    <div class="ai-summary-top">
+                        <span class="ai-summary-title">📊 인식된 음식 {{ ns.food_cnt }}종 영양 합계</span>
+                        <span class="ai-summary-kcal">{{ "%.1f"|format(ns.kcal) }} kcal</span>
+                    </div>
+                    <div class="macro-grid">
+                        <div class="macro-box">
+                            <div class="macro-label">탄수화물</div>
+                            <div class="macro-val">{{ "%.1f"|format(ns.carb) }}g</div>
+                        </div>
+                        <div class="macro-box">
+                            <div class="macro-label">단백질</div>
+                            <div class="macro-val">{{ "%.1f"|format(ns.prot) }}g</div>
+                        </div>
+                        <div class="macro-box">
+                            <div class="macro-label">지방</div>
+                            <div class="macro-val">{{ "%.1f"|format(ns.fat) }}g</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 우측: 인식된 메뉴별 영양소 리스트 -->
+            <div class="ai-right-col">
+                <div class="list-sub-header">
+                    <span>탐지된 항목 상세 ({{ MY_YOLO_PRED_NTR_LIST | length if MY_YOLO_PRED_NTR_LIST else 0 }}개 객체)</span>
+                    <span style="font-weight: 500; color: var(--text-muted);">식약처 DB 연동</span>
+                </div>
+
+                <div class="food-cards">
+                    {% if MY_YOLO_PRED_NTR_LIST %}
+                        {% for item in MY_YOLO_PRED_NTR_LIST %}
+                            {% if item['matched'] %}
+                            <div class="food-item-card">
+                                <div class="food-item-top">
+                                    <div>
+                                        <span class="food-name">{{ item['name'] }}</span>
+                                        <span class="food-conf">{{ item['conf'] }}</span>
+                                    </div>
+                                    <span class="kcal-chip">{{ item['kcal'] }} kcal</span>
+                                </div>
+                                <div class="food-macros">
+                                    <span>탄수화물 <b>{{ item['carb'] }}g</b></span>
+                                    <span>·</span>
+                                    <span>단백질 <b>{{ item['prot'] }}g</b></span>
+                                    <span>·</span>
+                                    <span>지방 <b>{{ item['fat'] }}g</b></span>
+                                    <span>·</span>
+                                    <span>나트륨 <b>{{ item['sodium'] }}mg</b></span>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="non-food-strip">
+                                <span>🍱 배경/용기 객체: <b>{{ item['name'] }}</b> ({{ item['conf'] }})</span>
+                                <span>영양 계산 제외</span>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <div style="text-align: center; color: var(--text-muted); padding: 40px 0;">탐지된 음식 항목이 없습니다.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. 하단 NEIS 공식 식단 & 영양 정보 2단 카드 -->
+    <section class="bottom-grid">
+        <!-- 좌측: 오늘의 식단 메뉴 -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-left">
+                    <div class="icon-box">🍽️</div>
+                    <div>
+                        <h2>오늘의 공식 식단</h2>
+                        <p>NEIS 교육정보 개방 포털 기준</p>
+                    </div>
+                </div>
+                <span class="pill-tag">MENU</span>
+            </div>
+
+            <div class="menu-stack">
+                {% set menus = MY_DATA['식단메뉴'].replace('\\n', '\n').split('\n') %}
+                {% for menu in menus %}
+                    {% if menu.strip() %}
+                    <div class="menu-row">
+                        <span class="menu-idx">{{ loop.index }}</span>
+                        <span>{{ menu.strip() }}</span>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 우측: 공식 영양 정보 -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-left">
+                    <div class="icon-box">📈</div>
+                    <div>
+                        <h2>공식 영양성분표</h2>
+                        <p>1식 기준 상세 영양 정보</p>
+                    </div>
+                </div>
+                <span class="pill-tag">NUTRITION</span>
+            </div>
+
+            <div class="ntr-table">
+                {% set nutrients = MY_DATA['영양정보'].replace('\\n', '\n').split('\n') %}
+                {% for item in nutrients %}
+                    {% if item.strip() %}
+                    <div class="ntr-row">
+                        <span class="ntr-key">{{ item.split(':')[0].strip() }}</span>
+                        <span class="ntr-val">{{ ':'.join(item.split(':')[1:]).strip() }}</span>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        SMART SCHOOL MEAL & AI NUTRITION DASHBOARD · Powered by FastAPI & YOLOv8
+    </footer>
+
+</div>
+
+</body>
+</html>

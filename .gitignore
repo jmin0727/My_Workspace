@@ -27,3 +27,8 @@ __pycache__/
 # Windows
 Thumbs.db
 desktop.ini
+
+# 라벨 데이터셋 (이미지를 제외했으므로 라벨도 제외)
+prj_nutrient/datasets/
+09_lec_opencv/lec_datasets/
+09_lec_opencv/runs/
