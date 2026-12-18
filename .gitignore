@@ -32,3 +32,6 @@ desktop.ini
 prj_nutrient/datasets/
 09_lec_opencv/lec_datasets/
 09_lec_opencv/runs/
+
+# 별도 저장소(SalesFlow)로 관리
+2610_semi_SalesFlow/
